@@ -164,3 +164,26 @@ export const getCurrentRegistrationDocument = async (documentType) => {
   if (!document) throw new NotFoundError("The requested legal document is not currently published");
   return document;
 };
+
+
+const allLegalDocumentTypes = [
+  "PRIVACY_NOTICE",
+  "STUDENT_TERMS",
+  "WEBSITE_TERMS",
+  "REFUND_POLICY",
+  "COPYRIGHT_POLICY",
+  "COOKIE_NOTICE",
+  "MEDIA_RELEASE",
+  "MARKETING_NOTICE",
+  "GUARDIAN_AUTHORIZATION",
+];
+
+export const getPublicDocument = async (documentType) => {
+  if (!allLegalDocumentTypes.includes(documentType)) {
+    throw new BadRequestError("Unsupported legal document type");
+  }
+  const documents = await db.listEffectivePublishedDocuments([documentType]);
+  const document = documents[0];
+  if (!document) throw new NotFoundError("This legal document is not currently published");
+  return document;
+};
