@@ -211,7 +211,7 @@ export const initializeWorkshopPayment = async ({ reference, token }) => {
   } catch (error) {
     // A network/timeout/response-persistence failure does not prove Paystack
     // rejected the request. Keep the payment PENDING to block a second charge.
-    throwInitializationUncertain(payment, error);
+    await handlePaystackInitializationError(payment, error);
   }
 };
 
@@ -351,7 +351,7 @@ export const initializePayment = async ({
   } catch (error) {
     // A network/timeout/response-persistence failure does not prove Paystack
     // rejected the request. Keep the payment PENDING to block a second charge.
-    throwInitializationUncertain(payment, error);
+    await handlePaystackInitializationError(payment, error);
   }
 };
 
