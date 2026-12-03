@@ -1349,7 +1349,7 @@ model RetentionExecution {
   actorAdminId    String?
   resultMetadata  Json?
   policy RetentionPolicy @relation(fields: [policyId], references: [id], onDelete: Restrict)
-  actorAdmin AdminUser? @relation(fields: [actorAdminId], references: [id], onDelete: SetNull)
+  actorAdmin AdminUser? @relation(fields: [actorAdminId], references: [id], onDelete: Restrict)
   @@index([policyId, executedAt])
   @@index([recordType, recordId, executedAt])
   @@index([outcome, executedAt])
