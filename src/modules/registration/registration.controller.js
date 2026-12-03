@@ -32,11 +32,15 @@ export const listRegistrations = asyncWrapper(async (req, res) => {
 });
 
 export const cancelRegistration = asyncWrapper(async (req, res) => {
-  const registration = await registrationService.cancelRegistration(req.validated.params.id);
+  const result = await registrationService.cancelRegistration(req.validated.params.id);
   return res.status(200).json({
     success: true,
-    message: "Registration cancelled successfully",
-    data: registration,
+    message: result.paymentReconciliationRequired
+      ? "Registration cancelled. One or more Paystack payment attempts remain pending and may still complete; reconcile them before taking further payment action."
+      : "Registration cancelled successfully",
+    paymentReconciliationRequired: result.paymentReconciliationRequired,
+    unresolvedPaymentCount: result.unresolvedPaymentCount,
+    data: result.registration,
   });
 });
 
