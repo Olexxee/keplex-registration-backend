@@ -117,6 +117,34 @@ test("under-18 checkout is blocked until guardian mailbox verification and conse
   const ready = await registrationService.prepareRegistration(input);
   assert.equal(ready.guardianVerificationRequired, false);
 
+  const firstPendingPayment = await prisma.payment.create({
+    data: {
+      registrationId: pending.registrationId,
+      provider: "PAYSTACK",
+      reference: `KPX-TEST-${suffix}-1`,
+      amount: "100.00",
+      currency: "NGN",
+      status: "PENDING",
+    },
+  });
+  await assert.rejects(
+    prisma.payment.create({
+      data: {
+        registrationId: pending.registrationId,
+        provider: "PAYSTACK",
+        reference: `KPX-TEST-${suffix}-2`,
+        amount: "100.00",
+        currency: "NGN",
+        status: "PENDING",
+      },
+    }),
+    (error) => error?.code === "P2002",
+  );
+  await prisma.payment.update({
+    where: { id: firstPendingPayment.id },
+    data: { status: "FAILED" },
+  });
+
   await assert.rejects(
     registrationService.verifyGuardianAuthorization({
       verificationToken: pending.verificationToken,
