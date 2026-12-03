@@ -12,3 +12,13 @@ export const enqueueTrainingTelegramAccessEmail = async (registrationId, snapsho
     payload: snapshot,
   }, tx);
 };
+
+
+export const enqueueGuardianVerificationEmail = async (registrationId, payload, tx) => {
+  await outboxDb.enqueueEmail({
+    type: "GUARDIAN_VERIFICATION",
+    dedupeKey: `guardian-verification:${payload.challengeId}`,
+    registrationId,
+    payload,
+  }, tx);
+};
