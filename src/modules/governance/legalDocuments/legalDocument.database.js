@@ -86,4 +86,5 @@ test("legal documents publish as hashed immutable versions with append-only audi
     ["LEGAL_DOCUMENT_DRAFT_CREATED", "LEGAL_DOCUMENT_DRAFT_UPDATED", "LEGAL_DOCUMENT_PUBLISHED", "LEGAL_DOCUMENT_RETIRED"],
   );
   assert.ok(auditEvents.every((event) => event.outcome === "SUCCESS"));
+  assert.ok(auditEvents.every((event) => event.actorNameSnapshot === admin.name));
 });
