@@ -99,6 +99,12 @@ export const updateRegistration = async (id, data, tx = prisma) => {
   });
 };
 
+export const updateRegistrationIfStatus = (id, status, data, tx = prisma) =>
+  tx.registration.updateMany({
+    where: { id, status },
+    data,
+  });
+
 export const countRegistrations = async (where = {}, tx = prisma) => {
   return tx.registration.count({
     where,

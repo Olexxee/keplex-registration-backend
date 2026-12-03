@@ -9,6 +9,7 @@ import {
   NotFoundError,
 } from "../../classes/errorClasses.js";
 import * as registrationDb from "./registration.db.js";
+import { getRegistrationCancellationOutcome } from "./registrationLifecycle.js";
 
 const normalizeEmail = (email) => email.trim().toLowerCase();
 
@@ -470,24 +471,68 @@ export const getRegistrationByPaymentReference = async (reference) => {
 };
 
 export const cancelRegistration = async (id) => {
-  const registration = await registrationDb.findRegistrationById(id);
+  return prisma.$transaction(async (tx) => {
+    const registration = await registrationDb.findRegistrationById(id, tx);
 
-  if (!registration) {
-    throw new NotFoundError("Registration not found");
-  }
+    if (!registration) {
+      throw new NotFoundError("Registration not found");
+    }
 
-  if (registration.status === "PAID") {
-    throw new BadRequestError(
-      "A paid registration cannot be cancelled through this endpoint",
-    );
-  }
+    const pendingPaymentCount = registration.payments.filter(
+      (payment) => payment.status === "PENDING",
+    ).length;
+    const decision = getRegistrationCancellationOutcome({
+      registrationStatus: registration.status,
+      pendingPaymentCount,
+    });
 
-  if (registration.status === "CANCELLED") {
-    return registration;
-  }
+    if (decision.action === "REJECT_PAID") {
+      throw new BadRequestError(
+        "A paid registration cannot be cancelled through this endpoint",
+      );
+    }
 
-  return registrationDb.updateRegistration(id, {
-    status: "CANCELLED",
+    if (decision.action === "REJECT_CLOSED") {
+      throw new ConflictError(
+        "Only a pending registration can be cancelled",
+      );
+    }
+
+    if (decision.action === "CANCEL") {
+      await registrationDb.updateRegistrationIfStatus(
+        id,
+        "PENDING",
+        { status: "CANCELLED" },
+        tx,
+      );
+    }
+
+    // Re-read after the conditional transition. If settlement won the race,
+    // the PAID state is authoritative and must not be overwritten.
+    const current = await registrationDb.findRegistrationById(id, tx);
+    if (!current) {
+      throw new NotFoundError("Registration not found");
+    }
+    if (current.status === "PAID") {
+      throw new BadRequestError(
+        "The registration was paid before cancellation could complete",
+      );
+    }
+    if (current.status !== "CANCELLED") {
+      throw new ConflictError(
+        "The registration changed while cancellation was being processed. Reload and try again.",
+      );
+    }
+
+    const unresolvedPaymentCount = current.payments.filter(
+      (payment) => payment.status === "PENDING",
+    ).length;
+
+    return {
+      registration: current,
+      paymentReconciliationRequired: unresolvedPaymentCount > 0,
+      unresolvedPaymentCount,
+    };
   });
 };
 
@@ -545,22 +590,33 @@ export const markRegistrationPaid = async (registrationId, tx = prisma) => {
     throw new NotFoundError("Registration not found");
   }
 
-  if (registration.status === "CANCELLED") {
-    throw new BadRequestError(
-      "A cancelled registration cannot be marked as paid",
-    );
-  }
-
   if (registration.status === "PAID") {
     return registration;
   }
 
-  return registrationDb.updateRegistration(
+  if (registration.status === "CANCELLED" || registration.status === "EXPIRED") {
+    return registration;
+  }
+
+  // Compare-and-set prevents a concurrent cancellation from being overwritten
+  // by a payment settlement that read the old PENDING state.
+  await registrationDb.updateRegistrationIfStatus(
     registrationId,
-    {
-      status: "PAID",
-    },
+    "PENDING",
+    { status: "PAID" },
     tx,
+  );
+
+  const current = await registrationDb.findRegistrationById(registrationId, tx);
+  if (!current) {
+    throw new NotFoundError("Registration not found");
+  }
+  if (current.status === "PAID" || current.status === "CANCELLED" || current.status === "EXPIRED") {
+    return current;
+  }
+
+  throw new ConflictError(
+    "Registration state changed during payment settlement",
   );
 };
 

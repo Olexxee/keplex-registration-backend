@@ -445,23 +445,30 @@ const applyVerifiedTransaction = async (reference, transaction) => {
       } else if (settlementAction === "MARK_PAID") {
         const updatedRegistration = await registrationService.markRegistrationPaid(payment.registrationId, tx);
         registrationStatus = updatedRegistration.status;
-        const onboardingSnapshot = payment.onboardingSnapshot ?? (payment.registration ? {
-          name: payment.registration.name,
-          email: payment.registration.email,
-          programTitle: payment.registration.trainingProgram?.title,
-          telegramGroupUrl: payment.registration.trainingProgram?.telegramGroupUrl,
-        } : null);
-        if (onboardingSnapshot?.telegramGroupUrl) {
-          await emailOutboxService.enqueueTrainingTelegramAccessEmail(
-            payment.registrationId,
-            onboardingSnapshot,
-            tx,
-          );
+
+        if (registrationStatus === "CANCELLED" || registrationStatus === "EXPIRED") {
+          // Cancellation won the concurrent state transition. Keep the verified
+          // payment SUCCESS, preserve the closed registration, and require review.
+          registrationNeedsReview = true;
         } else {
-          console.error("[Payment] Payment confirmed without onboarding email: Telegram link snapshot is missing.", {
-            paymentId: payment.id,
-            registrationId: payment.registrationId,
-          });
+          const onboardingSnapshot = payment.onboardingSnapshot ?? (payment.registration ? {
+            name: payment.registration.name,
+            email: payment.registration.email,
+            programTitle: payment.registration.trainingProgram?.title,
+            telegramGroupUrl: payment.registration.trainingProgram?.telegramGroupUrl,
+          } : null);
+          if (onboardingSnapshot?.telegramGroupUrl) {
+            await emailOutboxService.enqueueTrainingTelegramAccessEmail(
+              payment.registrationId,
+              onboardingSnapshot,
+              tx,
+            );
+          } else {
+            console.error("[Payment] Payment confirmed without onboarding email: Telegram link snapshot is missing.", {
+              paymentId: payment.id,
+              registrationId: payment.registrationId,
+            });
+          }
         }
       } else if (settlementAction === "MARK_PENDING") {
         const updatedRegistration = await registrationService.markRegistrationPending(payment.registrationId, tx);
