@@ -25,7 +25,15 @@ CREATE INDEX "RetentionPolicy_approvedByAdminId_idx"
   ON "RetentionPolicy"("approvedByAdminId");
 
 ALTER TABLE "RetentionExecution"
-  ADD COLUMN "dryRun" BOOLEAN NOT NULL DEFAULT true;
+  ADD COLUMN "dryRun" BOOLEAN NOT NULL DEFAULT true,
+  ADD CONSTRAINT "RetentionExecution_dryRun_only_check" CHECK ("dryRun" = true);
+
+-- Immutable execution evidence cannot use ON DELETE SET NULL for its actor relation.
+ALTER TABLE "RetentionExecution"
+  DROP CONSTRAINT "RetentionExecution_actorAdminId_fkey",
+  ADD CONSTRAINT "RetentionExecution_actorAdminId_fkey"
+    FOREIGN KEY ("actorAdminId") REFERENCES "AdminUser"("id")
+    ON DELETE RESTRICT ON UPDATE CASCADE;
 
 CREATE TABLE "RetentionHold" (
   "id" TEXT NOT NULL,
@@ -44,7 +52,7 @@ CREATE TABLE "RetentionHold" (
   CONSTRAINT "RetentionHold_release_consistency_check" CHECK (
     ("status" = 'ACTIVE' AND "releasedAt" IS NULL AND "releasedByAdminId" IS NULL)
     OR
-    ("status" = 'RELEASED' AND "releasedAt" IS NOT NULL AND "releasedByAdminId" IS NOT NULL)
+    ("status" = 'RELEASED' AND "releasedAt" IS NOT NULL AND "releasedByAdminId" IS NOT NULL AND "releaseReason" IS NOT NULL AND length(trim("releaseReason")) >= 10)
   ),
   CONSTRAINT "RetentionHold_createdByAdminId_fkey" FOREIGN KEY ("createdByAdminId") REFERENCES "AdminUser"("id") ON DELETE RESTRICT ON UPDATE CASCADE,
   CONSTRAINT "RetentionHold_releasedByAdminId_fkey" FOREIGN KEY ("releasedByAdminId") REFERENCES "AdminUser"("id") ON DELETE RESTRICT ON UPDATE CASCADE
@@ -68,6 +76,12 @@ BEGIN
   IF TG_OP = 'DELETE' THEN
     RAISE EXCEPTION 'Retention holds cannot be deleted';
   END IF;
+  IF TG_OP = 'INSERT' THEN
+    IF NEW."status" <> 'ACTIVE' THEN
+      RAISE EXCEPTION 'Retention holds must be created active and released through an audited update';
+    END IF;
+    RETURN NEW;
+  END IF;
   IF OLD."status" = 'RELEASED' THEN
     RAISE EXCEPTION 'Released retention holds are immutable';
   END IF;
@@ -76,6 +90,7 @@ BEGIN
     OR NEW."reason" IS DISTINCT FROM OLD."reason"
     OR NEW."createdByAdminId" IS DISTINCT FROM OLD."createdByAdminId"
     OR NEW."createdAt" IS DISTINCT FROM OLD."createdAt"
+    OR NEW."expiresAt" IS DISTINCT FROM OLD."expiresAt"
   THEN
     RAISE EXCEPTION 'Retention hold identity and creation evidence are immutable';
   END IF;
@@ -96,7 +111,7 @@ BEGIN
   RETURN NEW;
 END;
 $$ LANGUAGE plpgsql;
-CREATE TRIGGER "RetentionHold_protected" BEFORE UPDATE OR DELETE ON "RetentionHold"
+CREATE TRIGGER "RetentionHold_protected" BEFORE INSERT OR UPDATE OR DELETE ON "RetentionHold"
 FOR EACH ROW EXECUTE FUNCTION "protect_retention_hold"();
 
 CREATE FUNCTION "protect_active_retention_policy"() RETURNS trigger AS $$
@@ -108,14 +123,14 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'Retention policy activation requires documented approval and a positive retention period';
   END IF;
-  IF OLD."approvedAt" IS NOT NULL AND (
+  IF TG_OP = 'UPDATE' AND OLD."approvedAt" IS NOT NULL AND (
     NEW."approvedAt" IS DISTINCT FROM OLD."approvedAt" OR
     NEW."approvedByAdminId" IS DISTINCT FROM OLD."approvedByAdminId" OR
     NEW."approvalReference" IS DISTINCT FROM OLD."approvalReference"
   ) THEN
     RAISE EXCEPTION 'Retention policy approval evidence is immutable';
   END IF;
-  IF OLD."active" = true AND (
+  IF TG_OP = 'UPDATE' AND OLD."active" = true AND (
     NEW."recordType" IS DISTINCT FROM OLD."recordType" OR
     NEW."purpose" IS DISTINCT FROM OLD."purpose" OR
     NEW."retentionPeriodDays" IS DISTINCT FROM OLD."retentionPeriodDays" OR
