@@ -80,6 +80,7 @@ export const prepareRegistration = async ({
   email,
   trainingProgramId,
   ageBand,
+  ageDeclaredBy = "STUDENT",
   guardian,
 }) => {
   const normalizedName = name.trim();
@@ -131,7 +132,7 @@ export const prepareRegistration = async ({
       ageAssessment = await registrationDb.createAgeAssessment({
         registrationId: registration.id,
         ageBand,
-        declaredBy: "STUDENT",
+        declaredBy: ageDeclaredBy,
         assessmentMethod: "SELF_DECLARATION",
         assessmentVersion: "1",
         reviewStatus: "DECLARED",
