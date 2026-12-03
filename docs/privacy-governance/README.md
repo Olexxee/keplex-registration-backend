@@ -18,7 +18,7 @@ Every student declared under 18 must complete verified guardian authorization be
 | 02 | Governance schema, additive migration, database safeguards and CI tests | Implemented on draft PR #42; final review and merge pending |
 | 03 | Age assessment, guardian verification, affirmative authorization and Paystack gate | Backend and frontend implementations pass CI; PRs #43 and #77 remain draft/unmerged; publication depends on Phase 04 |
 | 04 | Versioned legal documents, publication controls and student/guardian acceptance | Backend registry, versioned acceptance, public legal pages and admin editor pass CI; content publication remains blocked pending Academy facts and legal review |
-| 05 | Privacy request intake, identity checks, access/correction/erasure workflows | Not started |
+| 05 | Privacy request intake, identity checks, access/correction/erasure workflows | Public intake and manual identity-review workflow implemented; CI pending; fulfilment actions remain |
 | 06 | Retention schedules, legal holds, deletion/anonymization and execution audit | Not started |
 | 07 | Copyright/IP register, instructor agreements and student-work permissions | Not started |
 | 08 | Frontend legal pages, registration UX, consent and guardian verification integration | Not started |
@@ -75,3 +75,6 @@ See [Phase 03 backend implementation](phase-03-implementation.md) for endpoint c
 
 
 See [Phase 04 — Legal document governance and drafting](phase-04-legal-document-governance.md) and [working legal drafts](legal-drafts/README.md).
+
+
+See [Phase 05 — Privacy request intake and case workflow](phase-05-privacy-requests.md).
