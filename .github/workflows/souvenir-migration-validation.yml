@@ -2,7 +2,13 @@ name: Souvenir migration and schedule integration validation
 
 on:
   pull_request:
-    branches: [main]
+    branches:
+      - main
+      - feat/privacy-governance-schema
+      - feat/guardian-registration-enforcement
+      - feat/legal-document-governance
+      - feat/privacy-request-workflow
+      - feat/retention-governance
     paths:
       - "prisma/**"
       - "src/modules/souvenirs/**"
@@ -14,7 +20,7 @@ on:
       - "docs/privacy-governance/**"
       - ".github/workflows/souvenir-migration-validation.yml"
   push:
-    branches: [main, feature/souvenir-pricing-schema-v1, feature/souvenir-pricing-schedule-api, feat/privacy-governance-schema, feat/guardian-registration-enforcement, feat/legal-document-governance, feat/privacy-request-workflow]
+    branches: [main, feature/souvenir-pricing-schema-v1, feature/souvenir-pricing-schedule-api, feat/privacy-governance-schema, feat/guardian-registration-enforcement, feat/legal-document-governance, feat/privacy-request-workflow, feat/retention-governance]
     paths:
       - "prisma/**"
       - "src/modules/souvenirs/**"
