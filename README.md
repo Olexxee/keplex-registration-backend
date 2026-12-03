@@ -1273,4 +1273,4 @@ Legal-document governance and working policy drafts are tracked in [Phase 04](do
 Privacy request intake and manual case workflow are documented in [Phase 05](docs/privacy-governance/phase-05-privacy-requests.md). The current workflow does not automatically export, correct or erase records.
 
 
-The privacy request backend and UI provide case intake and manual identity review only; they do not automatically export or erase personal data. See [Phase 05](docs/privacy-governance/phase-05-privacy-requests.md).
+The privacy request backend and UI pass CI and provide case intake and manual identity review only; they do not automatically export or erase personal data. See [Phase 05](docs/privacy-governance/phase-05-privacy-requests.md).
