@@ -15,6 +15,18 @@ const registrationInclude = {
     },
   },
 
+  ageAssessment: true,
+  guardian: {
+    select: {
+      id: true,
+      fullName: true,
+      email: true,
+      relationship: true,
+      verificationStatus: true,
+      verificationMethod: true,
+      verifiedAt: true,
+    },
+  },
   payments: {
     select: {
       id: true,
@@ -107,3 +119,46 @@ export const findRegistrations = async (
     },
   });
 };
+
+
+export const findAgeAssessment = (registrationId, tx = prisma) =>
+  tx.registrationAgeAssessment.findUnique({ where: { registrationId } });
+
+export const createAgeAssessment = (data, tx = prisma) =>
+  tx.registrationAgeAssessment.create({ data });
+
+export const findGuardianByRegistration = (registrationId, tx = prisma) =>
+  tx.registrationGuardian.findUnique({ where: { registrationId } });
+
+export const createGuardian = (data, tx = prisma) =>
+  tx.registrationGuardian.create({ data });
+
+export const updateGuardian = (id, data, tx = prisma) =>
+  tx.registrationGuardian.update({ where: { id }, data });
+
+export const createGuardianChallenge = (data, tx = prisma) =>
+  tx.guardianVerificationChallenge.create({ data });
+
+export const findGuardianChallengeByTokenHash = (challengeTokenHash, tx = prisma) =>
+  tx.guardianVerificationChallenge.findUnique({
+    where: { challengeTokenHash },
+    include: { guardian: { include: { registration: { include: { trainingProgram: true } } } } },
+  });
+
+export const incrementGuardianChallengeAttempts = (id, attempts, consume, tx = prisma) =>
+  tx.guardianVerificationChallenge.updateMany({
+    where: { id, attempts, consumedAt: null, expiresAt: { gt: new Date() } },
+    data: { attempts: { increment: 1 }, ...(consume ? { consumedAt: new Date() } : {}) },
+  });
+
+export const consumeGuardianChallenge = (id, attempts, tx = prisma) =>
+  tx.guardianVerificationChallenge.updateMany({
+    where: { id, attempts, consumedAt: null, expiresAt: { gt: new Date() } },
+    data: { consumedAt: new Date() },
+  });
+
+export const expireActiveGuardianChallenges = (guardianId, tx = prisma) =>
+  tx.guardianVerificationChallenge.updateMany({
+    where: { guardianId, consumedAt: null },
+    data: { consumedAt: new Date() },
+  });
