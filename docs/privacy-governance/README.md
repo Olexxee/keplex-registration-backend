@@ -16,7 +16,7 @@ Every student declared under 18 must complete verified guardian authorization be
 |---|---|---|
 | 01 | Forensic data inventory, data-flow map and privacy risk register | Baseline completed; vendor/production verification remains |
 | 02 | Governance schema, additive migration, database safeguards and CI tests | Implemented on draft PR #42; final review and merge pending |
-| 03 | Age assessment, guardian verification, affirmative authorization and Paystack gate | Audit completed; implementation in progress |
+| 03 | Age assessment, guardian verification, affirmative authorization and Paystack gate | Backend implemented and CI passed; frontend PR #77 pending; publication depends on Phase 04 |
 | 04 | Versioned legal documents, publication controls and student/guardian acceptance | Not started; legal drafting/review dependency |
 | 05 | Privacy request intake, identity checks, access/correction/erasure workflows | Not started |
 | 06 | Retention schedules, legal holds, deletion/anonymization and execution audit | Not started |
@@ -69,3 +69,6 @@ Do not deploy until the migration rollback/recovery plan, target-database backup
 4. Continue privacy requests, retention, legal publication and IP governance in later phases.
 
 This documentation is not a legal opinion or a declaration of NDPA compliance.
+
+
+See [Phase 03 backend implementation](phase-03-implementation.md) for endpoint contracts, validation evidence and remaining limitations.
