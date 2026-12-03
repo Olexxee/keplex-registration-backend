@@ -1288,6 +1288,10 @@ model PrivacyRequest {
   registrationId    String?
   requesterName     String               @db.VarChar(160)
   requesterEmail    String               @db.VarChar(254)
+  details           String?              @db.Text
+  identityVerifiedAt DateTime?
+  identityVerificationMethod String?      @db.VarChar(80)
+  identityVerificationNote String?        @db.Text
   status            PrivacyRequestStatus @default(RECEIVED)
   receivedAt        DateTime             @default(now())
   dueAt             DateTime?
