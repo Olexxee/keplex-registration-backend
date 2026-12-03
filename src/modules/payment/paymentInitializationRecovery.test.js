@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   getInitializationRecoveryState,
   getInitializationUncertainMessage,
+  isDefinitivePaystackInitializationRejection,
 } from "./paymentInitializationRecovery.js";
 
 test("pending payment with authorization URL can resume checkout", () => {
@@ -30,4 +31,29 @@ test("uncertain initialization message includes the provider reference and preve
   assert.match(message, /KPX-TRN-test-reference/);
   assert.match(message, /Do not start another payment/);
   assert.match(message, /reconciled/);
+});
+
+test("definitive provider 4xx rejections can safely release the local attempt", () => {
+  for (const httpStatus of [400, 401, 403, 404, 422, 429]) {
+    assert.equal(isDefinitivePaystackInitializationRejection({
+      httpStatus,
+      message: "Invalid request",
+    }), true);
+  }
+});
+
+test("network errors and provider 5xx responses remain ambiguous", () => {
+  for (const httpStatus of [undefined, 0, 200, 500, 502, 503]) {
+    assert.equal(isDefinitivePaystackInitializationRejection({
+      httpStatus,
+      message: "Request failed",
+    }), false);
+  }
+});
+
+test("duplicate-reference responses remain ambiguous because a provider transaction may exist", () => {
+  assert.equal(isDefinitivePaystackInitializationRejection({
+    httpStatus: 400,
+    message: "Duplicate transaction reference",
+  }), false);
 });
