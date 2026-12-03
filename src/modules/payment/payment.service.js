@@ -188,6 +188,7 @@ export const initializePayment = async ({
   email,
   trainingProgramId,
   ageBand,
+  ageDeclaredBy,
   guardian,
 }) => {
   const program = await paymentDb.findTrainingProgram(trainingProgramId);
@@ -210,6 +211,7 @@ export const initializePayment = async ({
     email,
     trainingProgramId,
     ageBand,
+    ageDeclaredBy,
     guardian,
   });
 
