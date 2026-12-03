@@ -19,7 +19,7 @@ ALTER TABLE "RetentionPolicy"
 ALTER TABLE "RetentionPolicy"
   ADD CONSTRAINT "RetentionPolicy_approvedByAdminId_fkey"
   FOREIGN KEY ("approvedByAdminId") REFERENCES "AdminUser"("id")
-  ON DELETE SET NULL ON UPDATE CASCADE;
+  ON DELETE RESTRICT ON UPDATE CASCADE;
 
 CREATE INDEX "RetentionPolicy_approvedByAdminId_idx"
   ON "RetentionPolicy"("approvedByAdminId");
@@ -47,7 +47,7 @@ CREATE TABLE "RetentionHold" (
     ("status" = 'RELEASED' AND "releasedAt" IS NOT NULL AND "releasedByAdminId" IS NOT NULL)
   ),
   CONSTRAINT "RetentionHold_createdByAdminId_fkey" FOREIGN KEY ("createdByAdminId") REFERENCES "AdminUser"("id") ON DELETE RESTRICT ON UPDATE CASCADE,
-  CONSTRAINT "RetentionHold_releasedByAdminId_fkey" FOREIGN KEY ("releasedByAdminId") REFERENCES "AdminUser"("id") ON DELETE SET NULL ON UPDATE CASCADE
+  CONSTRAINT "RetentionHold_releasedByAdminId_fkey" FOREIGN KEY ("releasedByAdminId") REFERENCES "AdminUser"("id") ON DELETE RESTRICT ON UPDATE CASCADE
 );
 CREATE INDEX "RetentionHold_recordType_recordId_status_idx" ON "RetentionHold"("recordType", "recordId", "status");
 CREATE INDEX "RetentionHold_status_expiresAt_idx" ON "RetentionHold"("status", "expiresAt");
@@ -79,6 +79,14 @@ BEGIN
   THEN
     RAISE EXCEPTION 'Retention hold identity and creation evidence are immutable';
   END IF;
+  IF NEW."status" = 'ACTIVE' AND (
+    NEW."expiresAt" IS DISTINCT FROM OLD."expiresAt" OR
+    NEW."releasedAt" IS DISTINCT FROM OLD."releasedAt" OR
+    NEW."releasedByAdminId" IS DISTINCT FROM OLD."releasedByAdminId" OR
+    NEW."releaseReason" IS DISTINCT FROM OLD."releaseReason"
+  ) THEN
+    RAISE EXCEPTION 'Active retention hold details cannot be changed; create a new hold instead';
+  END IF;
   IF NEW."status" = 'RELEASED' AND (
     NEW."releasedAt" IS NULL OR NEW."releasedByAdminId" IS NULL OR
     NEW."releaseReason" IS NULL OR length(trim(NEW."releaseReason")) < 10
@@ -100,13 +108,23 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'Retention policy activation requires documented approval and a positive retention period';
   END IF;
-  IF OLD."active" = true AND NEW."active" = true AND (
+  IF OLD."approvedAt" IS NOT NULL AND (
+    NEW."approvedAt" IS DISTINCT FROM OLD."approvedAt" OR
+    NEW."approvedByAdminId" IS DISTINCT FROM OLD."approvedByAdminId" OR
+    NEW."approvalReference" IS DISTINCT FROM OLD."approvalReference"
+  ) THEN
+    RAISE EXCEPTION 'Retention policy approval evidence is immutable';
+  END IF;
+  IF OLD."active" = true AND (
     NEW."recordType" IS DISTINCT FROM OLD."recordType" OR
     NEW."purpose" IS DISTINCT FROM OLD."purpose" OR
     NEW."retentionPeriodDays" IS DISTINCT FROM OLD."retentionPeriodDays" OR
     NEW."action" IS DISTINCT FROM OLD."action" OR
     NEW."trigger" IS DISTINCT FROM OLD."trigger" OR
-    NEW."legalBasisNote" IS DISTINCT FROM OLD."legalBasisNote"
+    NEW."legalBasisNote" IS DISTINCT FROM OLD."legalBasisNote" OR
+    NEW."approvedAt" IS DISTINCT FROM OLD."approvedAt" OR
+    NEW."approvedByAdminId" IS DISTINCT FROM OLD."approvedByAdminId" OR
+    NEW."approvalReference" IS DISTINCT FROM OLD."approvalReference"
   ) THEN
     RAISE EXCEPTION 'Deactivate an active retention policy before changing its terms';
   END IF;
