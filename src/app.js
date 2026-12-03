@@ -13,6 +13,7 @@ import workshopRouter from "./modules/workshops/workshop.routes.js";
 import certificateRouter from "./modules/certificates/certificate.routes.js";
 import siteContentRouter from "./modules/siteContent/siteContent.routes.js";
 import legalDocumentRouter from "./modules/governance/legalDocuments/legalDocument.routes.js";
+import privacyRequestRouter from "./modules/privacyRequests/privacyRequest.routes.js";
 import {globalRateLimiter} from "./middlewares/rateLimitMiddleware.js"
 import { errorMiddleware } from "./middlewares/errorMiddleware.js";
 
@@ -106,6 +107,7 @@ app.use("/api/certificates", certificateRouter);
 app.use("/api/payments", paymentRouter);
 app.use("/api/site-content", siteContentRouter);
 app.use("/api/legal-documents", legalDocumentRouter);
+app.use("/api/privacy-requests", privacyRequestRouter);
 
 // ============================================================
 // 404
