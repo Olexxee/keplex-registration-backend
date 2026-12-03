@@ -1,6 +1,6 @@
 # Phase 05 — Privacy request intake and case workflow
 
-**Status:** Intake and manual identity-review workflow implemented; CI validation pending  
+**Status:** Backend intake/case workflow and frontend public/admin UI implemented; backend CI and database integration tests passed; frontend CI pending  
 **Branch:** feat/privacy-request-workflow  
 **Date:** 3 December 2026
 
