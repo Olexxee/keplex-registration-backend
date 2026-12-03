@@ -132,7 +132,7 @@ const processOne = async () => prisma.$transaction(async (tx) => {
       throw error;
     }
 
-    if (job.type === "WORKSHOP_BOOKING_ACCESS_CODE" || job.type === "SOUVENIR_NOTIFICATION") {
+    if (job.type === "WORKSHOP_BOOKING_ACCESS_CODE" || job.type === "SOUVENIR_NOTIFICATION" || job.type === "GUARDIAN_VERIFICATION") {
       // Guest access URLs are bearer credentials. Erase the queued payload after successful delivery.
       await tx.emailOutbox.update({ where: { id: job.id }, data: { payload: {} } });
     }
