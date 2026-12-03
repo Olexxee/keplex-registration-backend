@@ -43,3 +43,7 @@ export const retireDocument = asyncWrapper(async (req, res) =>
     await service.retireDocument(req.validated.params.id, req.user),
   ),
 );
+
+
+export const getPublicDocument = async (req, res) =>
+  ok(res, "Legal document retrieved", await service.getPublicDocument(req.validated.params.documentType));
