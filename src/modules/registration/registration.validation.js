@@ -5,6 +5,7 @@ export const createRegistrationSchema = z.object({
   email: z.string().trim().email("Enter a valid email address").max(254),
   trainingProgramId: z.string().trim().min(1, "Training program is required"),
   ageBand: z.enum(["UNDER_13", "AGE_13_TO_17", "AGE_18_PLUS"]),
+  ageDeclaredBy: z.enum(["STUDENT", "PARENT_OR_GUARDIAN"]).default("STUDENT"),
   guardian: z.object({
     fullName: z.string().trim().min(2).max(160),
     email: z.string().trim().email().max(254),
