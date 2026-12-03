@@ -1,7 +1,7 @@
 # KPX Academy Governance Schema Proposal
 
 **Repository:** `Olexxee/keplex-registration-backend`  
-**Status:** Proposed — not implemented  
+**Status:** Implemented in draft PR #42; validation and review pending  
 **Basis:** Source inspection of `prisma/schema.prisma`, `package.json` and repository README  
 **Data safety:** No production database was accessed or changed.
 
@@ -47,7 +47,7 @@ The `Payment.registration` relation currently uses `onDelete: Cascade`. Deleting
 
 ## 3. Proposed logical model
 
-The model names below are proposed names. Exact Prisma syntax and enum names will be finalized during implementation.
+The Prisma models and enum names below are now present in the implementation branch. The accompanying PostgreSQL migration adds database checks and triggers that Prisma's schema language does not express directly; migration parity and runtime behaviour remain subject to CI and review.
 
 ### 3.1 LegalDocument
 
