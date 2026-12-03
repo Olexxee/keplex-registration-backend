@@ -3,7 +3,8 @@ import * as controller from "./legalDocument.controller.js";
 import {
   createLegalDocumentDraftSchema,
   legalDocumentIdSchema,
-  updateLegalDocumentDraftSchema,\n  legalDocumentTypeParamsSchema,
+  updateLegalDocumentDraftSchema,
+  legalDocumentTypeParamsSchema,
 } from "./legalDocument.validation.js";
 import { authMiddleware } from "../../../middlewares/authMiddleware.js";
 import { roleMiddleware } from "../../../middlewares/roleMiddleware.js";
@@ -12,7 +13,8 @@ import { validateBody, validateParams } from "../../../middlewares/validateMiddl
 const router = express.Router();
 const admin = [authMiddleware, roleMiddleware("ADMIN", "SUPER_ADMIN")];
 
-router.get("/registration", controller.getRegistrationDocuments);\nrouter.get("/public/:documentType", validateParams(legalDocumentTypeParamsSchema), controller.getPublicDocument);
+router.get("/registration", controller.getRegistrationDocuments);
+router.get("/public/:documentType", validateParams(legalDocumentTypeParamsSchema), controller.getPublicDocument);
 
 router.get("/admin", ...admin, controller.listAdminDocuments);
 router.post("/admin", ...admin, validateBody(createLegalDocumentDraftSchema), controller.createDraft);
