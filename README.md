@@ -1024,7 +1024,7 @@ Create hero drafts and publish them explicitly. Publishing archives the previous
 
 ## Privacy and child-protection governance
 
-The governance implementation is being developed in controlled phases. See [the privacy governance README](docs/privacy-governance/README.md), [schema proposal](docs/privacy-governance/schema-proposal.md), and [Phase 02 implementation record](docs/privacy-governance/phase-02-implementation.md). The current database work is additive and is not deployable until Prisma validation, migration rehearsal, and regression tests pass. Under-18 registrations are intended to require verified guardian authorization before payment; that enforcement is a later phase and is not active yet.
+The governance implementation is being developed in controlled phases. See [the privacy governance README](docs/privacy-governance/README.md), [schema proposal](docs/privacy-governance/schema-proposal.md), and [Phase 02 implementation record](docs/privacy-governance/phase-02-implementation.md). The additive schema and migration now pass Prisma validation, clean PostgreSQL migration CI, governance database tests and the existing backend regression suite. Production deployment remains blocked pending rollback/recovery review, a current-schema rehearsal and explicit deployment approval. Under-18 registrations are intended to require verified guardian authorization before payment; that enforcement is a later phase and is not active yet.
 
 ## Souvenir pricing and upload reliability
 
