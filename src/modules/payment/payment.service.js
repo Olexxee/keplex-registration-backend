@@ -190,6 +190,10 @@ export const initializePayment = async ({
   ageBand,
   ageDeclaredBy,
   guardian,
+  privacyNoticeDocumentId,
+  studentTermsDocumentId,
+  privacyNoticeAcknowledged,
+  studentTermsAccepted,
 }) => {
   const program = await paymentDb.findTrainingProgram(trainingProgramId);
 
@@ -213,6 +217,10 @@ export const initializePayment = async ({
     ageBand,
     ageDeclaredBy,
     guardian,
+    privacyNoticeDocumentId,
+    studentTermsDocumentId,
+    privacyNoticeAcknowledged,
+    studentTermsAccepted,
   });
 
   if (preparation.guardianVerificationRequired) {
