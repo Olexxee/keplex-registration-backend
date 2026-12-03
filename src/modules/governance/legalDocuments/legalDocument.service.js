@@ -25,16 +25,22 @@ const assertPublishableContent = (document) => {
   }
 };
 
-const audit = (actor, action, targetId, metadata, tx) =>
-  db.createAdminAuditEvent({
+const audit = async (actor, action, targetId, metadata, tx) => {
+  const admin = await tx.adminUser.findUnique({
+    where: { id: actor.id },
+    select: { name: true, role: true },
+  });
+  return db.createAdminAuditEvent({
     actorAdminId: actor.id,
-    actorRoleSnapshot: actor.role,
+    actorNameSnapshot: admin?.name ?? null,
+    actorRoleSnapshot: admin?.role ?? actor.role,
     action,
     targetType: "LegalDocument",
     targetId,
     outcome: "SUCCESS",
     metadata,
   }, tx);
+};
 
 export const listAdminDocuments = () => db.listLegalDocuments();
 
