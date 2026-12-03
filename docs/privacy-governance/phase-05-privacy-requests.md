@@ -1,6 +1,6 @@
 # Phase 05 — Privacy request intake and case workflow
 
-**Status:** Backend intake/case workflow and frontend public/admin UI implemented; backend CI and database integration tests passed; frontend CI pending  
+**Status:** Backend intake/case workflow and frontend public/admin UI implemented; backend CI, database integration tests and frontend CI passed  
 **Branch:** feat/privacy-request-workflow  
 **Date:** 3 December 2026
 
