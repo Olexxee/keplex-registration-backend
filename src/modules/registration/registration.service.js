@@ -39,9 +39,6 @@ const ensureCapacityAvailable = async (trainingProgramId, capacity, tx) => {
     return;
   }
 
-  // Serialize capacity checks for the same programme. Without the row lock,
-  // concurrent checkouts can both observe the final available seat.
-  await registrationDb.lockTrainingProgramCapacity(trainingProgramId, tx);
   const reservedCount = await registrationDb.countCapacityReservingRegistrations(
     trainingProgramId,
     tx,
@@ -156,13 +153,32 @@ export const prepareRegistration = async ({
     }
 
     if (!registration) {
-      await ensureCapacityAvailable(trainingProgramId, program.capacity, tx);
-      registration = await registrationDb.createRegistration({
-        name: normalizedName,
-        email: normalizedEmail,
+      // Lock before the final existence/capacity check. Re-checking after the
+      // lock is essential: another checkout for the same email may have
+      // created the unique registration while this transaction was waiting.
+      await registrationDb.lockTrainingProgramCapacity(trainingProgramId, tx);
+      registration = await registrationDb.findRegistrationByProgramAndEmail(
         trainingProgramId,
-        status: "PENDING",
-      }, tx);
+        normalizedEmail,
+        tx,
+      );
+
+      if (registration?.status === "PAID") {
+        throw new ConflictError("You are already registered for this training program");
+      }
+      if (registration?.status === "CANCELLED" || registration?.status === "EXPIRED") {
+        throw new ConflictError("This registration cannot be reused");
+      }
+
+      if (!registration) {
+        await ensureCapacityAvailable(trainingProgramId, program.capacity, tx);
+        registration = await registrationDb.createRegistration({
+          name: normalizedName,
+          email: normalizedEmail,
+          trainingProgramId,
+          status: "PENDING",
+        }, tx);
+      }
     }
 
     let ageAssessment = await registrationDb.findAgeAssessment(registration.id, tx);
