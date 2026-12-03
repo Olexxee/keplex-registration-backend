@@ -10,10 +10,11 @@ on:
       - "src/modules/payment/**"
       - "src/modules/notifications/**"
       - "src/modules/governance/**"
+      - "src/modules/privacyRequests/**"
       - "docs/privacy-governance/**"
       - ".github/workflows/souvenir-migration-validation.yml"
   push:
-    branches: [main, feature/souvenir-pricing-schema-v1, feature/souvenir-pricing-schedule-api, feat/privacy-governance-schema, feat/guardian-registration-enforcement, feat/legal-document-governance]
+    branches: [main, feature/souvenir-pricing-schema-v1, feature/souvenir-pricing-schedule-api, feat/privacy-governance-schema, feat/guardian-registration-enforcement, feat/legal-document-governance, feat/privacy-request-workflow]
     paths:
       - "prisma/**"
       - "src/modules/souvenirs/**"
@@ -73,3 +74,5 @@ jobs:
         run: node --test src/modules/registration/guardian-registration.database.js
       - name: Test legal document governance and publication safeguards
         run: node --test src/modules/governance/legalDocuments/legalDocument.database.js
+      - name: Test privacy request identity and audit workflow
+        run: node --test src/modules/privacyRequests/privacyRequest.database.js
