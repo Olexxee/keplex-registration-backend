@@ -1,6 +1,6 @@
 # Phase 02 — Governance database foundation
 
-**Status:** Code and migration drafted; validation pending  
+**Status:** Prisma validation, clean-database migration and CI tests passed; final review pending  
 **Date:** 3 December 2026  
 **Branch:** `feat/privacy-governance-schema`  
 **Migration:** `20261203090000_add_privacy_governance_core`
@@ -33,20 +33,22 @@
 
 ## Validation
 
-The repository write has not yet been validated by a local Prisma CLI or PostgreSQL instance. Required before merge:
-- `npx prisma validate`
-- `npx prisma generate`
-- Apply migration to an empty disposable PostgreSQL database.
-- Apply migration to a disposable copy matching the current schema.
-- Verify all triggers, checks and FK deletion behaviour.
-- Run the existing `npm test` suite.
-- Review schema/migration parity.
+CI validation completed on GitHub Actions (3 December 2026). The checks below passed:
+- `npx prisma validate` and `npx prisma generate`.
+- Apply all migrations to a clean disposable PostgreSQL 16 database and verify migration status.
+- Run `src/modules/governance/governance.schema.database.js` for trigger and check-constraint behaviour.
+- Run the existing backend CI test suite.
+
+Still outstanding: migration rollback/recovery rehearsal, migration against a disposable copy of the current schema, and final human review. CI did not touch production.
 
 ## Review checklist
 
-- [ ] Prisma validation and client generation.
-- [ ] Migration apply/recovery rehearsal.
-- [ ] Constraint and append-only trigger tests.
-- [ ] Existing regression suite.
-- [ ] Confirm no accidental changes to payment/registration semantics.
-- [ ] Review data minimization and metadata fields.
+- [x] Prisma validation and client generation.
+- [x] Clean disposable PostgreSQL migration apply and migration-state verification.
+- [x] Constraint and append-only trigger integration tests.
+- [x] Existing backend regression suite.
+- [x] Confirm no registration/payment service semantics changed in this PR.
+- [x] Initial review of data minimization and metadata fields.
+- [ ] Rollback/recovery rehearsal.
+- [ ] Migration rehearsal against a disposable copy of the current database schema.
+- [ ] Final human review before merge.
