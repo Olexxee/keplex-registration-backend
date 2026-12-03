@@ -1,0 +1,160 @@
+import crypto from "node:crypto";
+import { BadRequestError, ConflictError, NotFoundError } from "../../../classes/errorClasses.js";
+import { prisma } from "../../../config/prisma.js";
+import * as db from "./legalDocument.db.js";
+
+const registrationDocumentTypes = [
+  "PRIVACY_NOTICE",
+  "STUDENT_TERMS",
+  "GUARDIAN_AUTHORIZATION",
+];
+
+const contentHash = (content) =>
+  crypto.createHash("sha256").update(content, "utf8").digest("hex");
+
+const assertPublishableContent = (document) => {
+  if (!document.title?.trim() || document.content?.trim().length < 100) {
+    throw new BadRequestError("A legal document must have a title and at least 100 characters of content before publication");
+  }
+  if (/\[\[[\s\S]*?\]\]|\bTODO\b|TO BE CONFIRMED|PLACEHOLDER/i.test(document.content)) {
+    throw new BadRequestError("The legal document still contains unresolved placeholders and cannot be published");
+  }
+  const computedHash = contentHash(document.content);
+  if (computedHash !== document.contentHash) {
+    throw new ConflictError("The stored legal document hash does not match its content");
+  }
+};
+
+const audit = (actor, action, targetId, metadata, tx) =>
+  db.createAdminAuditEvent({
+    actorAdminId: actor.id,
+    actorRoleSnapshot: actor.role,
+    action,
+    targetType: "LegalDocument",
+    targetId,
+    outcome: "SUCCESS",
+    metadata,
+  }, tx);
+
+export const listAdminDocuments = () => db.listLegalDocuments();
+
+export const createDraft = async (data, actor) => {
+  const hash = contentHash(data.content);
+  try {
+    return await prisma.$transaction(async (tx) => {
+      const document = await db.createLegalDocument({
+        documentType: data.documentType,
+        version: data.version,
+        title: data.title,
+        content: data.content,
+        contentHash: hash,
+        status: "DRAFT",
+        effectiveAt: data.effectiveAt ?? null,
+      }, tx);
+      await audit(actor, "LEGAL_DOCUMENT_DRAFT_CREATED", document.id, {
+        documentType: document.documentType,
+        version: document.version,
+        contentHash: document.contentHash,
+      }, tx);
+      return document;
+    });
+  } catch (error) {
+    if (error?.code === "P2002") {
+      throw new ConflictError("A document with this type and version already exists");
+    }
+    throw error;
+  }
+};
+
+export const updateDraft = async (id, data, actor) => {
+  return prisma.$transaction(async (tx) => {
+    const existing = await db.findLegalDocumentById(id, tx);
+    if (!existing) throw new NotFoundError("Legal document not found");
+    if (existing.status !== "DRAFT") {
+      throw new ConflictError("Published or retired legal documents are immutable. Create a new version instead.");
+    }
+
+    const nextContent = data.content ?? existing.content;
+    const updated = await db.updateLegalDocument(id, {
+      ...data,
+      contentHash: contentHash(nextContent),
+    }, tx);
+
+    await audit(actor, "LEGAL_DOCUMENT_DRAFT_UPDATED", id, {
+      documentType: updated.documentType,
+      version: updated.version,
+      contentHash: updated.contentHash,
+    }, tx);
+    return updated;
+  });
+};
+
+export const publishDocument = async (id, actor) => {
+  return prisma.$transaction(async (tx) => {
+    const existing = await db.findLegalDocumentById(id, tx);
+    if (!existing) throw new NotFoundError("Legal document not found");
+    if (existing.status !== "DRAFT") {
+      throw new ConflictError("Only a draft legal document can be published");
+    }
+
+    assertPublishableContent(existing);
+    const publishedAt = new Date();
+    const updated = await db.updateLegalDocument(id, {
+      status: "PUBLISHED",
+      effectiveAt: existing.effectiveAt ?? publishedAt,
+      publishedAt,
+    }, tx);
+
+    await audit(actor, "LEGAL_DOCUMENT_PUBLISHED", id, {
+      documentType: updated.documentType,
+      version: updated.version,
+      contentHash: updated.contentHash,
+      effectiveAt: updated.effectiveAt,
+    }, tx);
+    return updated;
+  });
+};
+
+export const retireDocument = async (id, actor) => {
+  return prisma.$transaction(async (tx) => {
+    const existing = await db.findLegalDocumentById(id, tx);
+    if (!existing) throw new NotFoundError("Legal document not found");
+    if (existing.status !== "PUBLISHED") {
+      throw new ConflictError("Only a published legal document can be retired");
+    }
+
+    const updated = await db.updateLegalDocument(id, { status: "RETIRED" }, tx);
+    await audit(actor, "LEGAL_DOCUMENT_RETIRED", id, {
+      documentType: updated.documentType,
+      version: updated.version,
+      contentHash: updated.contentHash,
+    }, tx);
+    return updated;
+  });
+};
+
+export const getRegistrationDocuments = async () => {
+  const rows = await db.listEffectivePublishedDocuments(registrationDocumentTypes);
+  const current = new Map();
+  for (const document of rows) {
+    if (!current.has(document.documentType)) current.set(document.documentType, document);
+  }
+  const documents = registrationDocumentTypes
+    .map((type) => current.get(type))
+    .filter(Boolean);
+  const availableTypes = new Set(documents.map((document) => document.documentType));
+  return {
+    documents,
+    missingTypes: registrationDocumentTypes.filter((type) => !availableTypes.has(type)),
+  };
+};
+
+export const getCurrentRegistrationDocument = async (documentType) => {
+  if (!registrationDocumentTypes.includes(documentType)) {
+    throw new BadRequestError("Unsupported registration legal document type");
+  }
+  const result = await getRegistrationDocuments();
+  const document = result.documents.find((item) => item.documentType === documentType);
+  if (!document) throw new NotFoundError("The requested legal document is not currently published");
+  return document;
+};
