@@ -12,6 +12,7 @@ import souvenirRouter from "./modules/souvenirs/souvenir.routes.js";
 import workshopRouter from "./modules/workshops/workshop.routes.js";
 import certificateRouter from "./modules/certificates/certificate.routes.js";
 import siteContentRouter from "./modules/siteContent/siteContent.routes.js";
+import legalDocumentRouter from "./modules/governance/legalDocuments/legalDocument.routes.js";
 import {globalRateLimiter} from "./middlewares/rateLimitMiddleware.js"
 import { errorMiddleware } from "./middlewares/errorMiddleware.js";
 
@@ -104,6 +105,7 @@ app.use("/api/workshops", workshopRouter);
 app.use("/api/certificates", certificateRouter);
 app.use("/api/payments", paymentRouter);
 app.use("/api/site-content", siteContentRouter);
+app.use("/api/legal-documents", legalDocumentRouter);
 
 // ============================================================
 // 404
