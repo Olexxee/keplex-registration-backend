@@ -4,6 +4,11 @@ import { BadRequestError, ConflictError, NotFoundError } from "../../classes/err
 import * as paymentDb from "./payment.db.js";
 import * as registrationService from "../registration/registration.service.js";
 import { getRegistrationSettlementAction } from "./paymentRegistrationSettlement.js";
+import {
+  getInitializationRecoveryState,
+  getInitializationUncertainMessage,
+  isDefinitivePaystackInitializationRejection,
+} from "./paymentInitializationRecovery.js";
 import * as souvenirDb from "../souvenirs/souvenir.db.js";
 import * as emailOutboxService from "../notifications/emailOutbox.service.js";
 import {
@@ -32,6 +37,28 @@ export const toMinorUnits = (amount) => {
 
 const createReference = () =>
   `KPX-TRN-${Date.now()}-${crypto.randomBytes(6).toString("hex")}`;
+
+const handlePaystackInitializationError = async (payment, error) => {
+  if (isDefinitivePaystackInitializationRejection({
+    httpStatus: error?.httpStatus,
+    message: error?.message,
+  })) {
+    await paymentDb.updatePayment(payment.id, { status: "FAILED" });
+    throw new BadRequestError(
+      "Paystack rejected this checkout request. Please review the checkout details and try again.",
+    );
+  }
+
+  console.error("[Payment] Paystack initialization outcome is uncertain.", {
+    paymentId: payment.id,
+    reference: payment.reference,
+    errorName: error?.name,
+    errorCode: error?.code,
+    httpStatus: error?.httpStatus,
+  });
+
+  throw new ConflictError(getInitializationUncertainMessage(payment.reference));
+};
 
 const getPaymentStatus = (status) => {
   switch (status) {
@@ -71,7 +98,9 @@ export const initializeSouvenirPayment = async ({ orderId, accessToken }) => {
       currency: pendingPayment.currency,
     };
   }
-  if (pendingPayment) throw new BadRequestError("Secure checkout is still being prepared. Try again shortly.");
+  if (pendingPayment && getInitializationRecoveryState(pendingPayment) === "RECONCILIATION_REQUIRED") {
+    throw new ConflictError(getInitializationUncertainMessage(pendingPayment.reference));
+  }
   const amountInMinorUnits = toMinorUnits(order.totalPriceSnapshot);
   if (amountInMinorUnits <= 0) throw new BadRequestError("Souvenir order amount must be greater than zero");
   const payment = await paymentDb.createPayment({
@@ -92,8 +121,9 @@ export const initializeSouvenirPayment = async ({ orderId, accessToken }) => {
     await souvenirDb.updateSouvenirOrder(order.id, { status: "AWAITING_PAYMENT" });
     return { paymentId: payment.id, reference: payment.reference, authorizationUrl: result.authorization_url, accessCode: result.access_code, amount: payment.amount, currency: payment.currency };
   } catch (error) {
-    await paymentDb.updatePayment(payment.id, { status: "FAILED" });
-    throw error;
+    // A network/timeout/response-persistence failure does not prove Paystack
+    // rejected the request. Keep the payment PENDING to block a second charge.
+    await handlePaystackInitializationError(payment, error);
   }
 };
 const createWorkshopPaymentReference = () =>
@@ -129,8 +159,8 @@ export const initializeWorkshopPayment = async ({ reference, token }) => {
 
   const pendingPayment = await paymentDb.findPendingWorkshopPayment(booking.id);
   if (pendingPayment?.authorizationUrl) return workshopPaymentResponse(pendingPayment);
-  if (pendingPayment) {
-    throw new ConflictError("Secure checkout is already being prepared. Try again shortly");
+  if (pendingPayment && getInitializationRecoveryState(pendingPayment) === "RECONCILIATION_REQUIRED") {
+    throw new ConflictError(getInitializationUncertainMessage(pendingPayment.reference));
   }
 
   const amountInMinorUnits = toMinorUnits(booking.proposalPrice);
@@ -179,8 +209,9 @@ export const initializeWorkshopPayment = async ({ reference, token }) => {
     });
     return workshopPaymentResponse(updated);
   } catch (error) {
-    await paymentDb.updatePayment(payment.id, { status: "FAILED" });
-    throw error;
+    // A network/timeout/response-persistence failure does not prove Paystack
+    // rejected the request. Keep the payment PENDING to block a second charge.
+    await handlePaystackInitializationError(payment, error);
   }
 };
 
@@ -248,8 +279,8 @@ export const initializePayment = async ({
       guardianVerificationRequired: false,
     };
   }
-  if (pendingPayment) {
-    throw new ConflictError("Secure checkout is already being prepared. Try again shortly.");
+  if (pendingPayment && getInitializationRecoveryState(pendingPayment) === "RECONCILIATION_REQUIRED") {
+    throw new ConflictError(getInitializationUncertainMessage(pendingPayment.reference));
   }
 
   let payment;
@@ -318,8 +349,9 @@ export const initializePayment = async ({
       guardianVerificationRequired: false,
     };
   } catch (error) {
-    await paymentDb.updatePayment(payment.id, { status: "FAILED" });
-    throw error;
+    // A network/timeout/response-persistence failure does not prove Paystack
+    // rejected the request. Keep the payment PENDING to block a second charge.
+    await handlePaystackInitializationError(payment, error);
   }
 };
 
