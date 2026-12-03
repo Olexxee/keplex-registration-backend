@@ -55,7 +55,7 @@ test("privacy governance constraints and immutable evidence are enforced by Post
   const document = await prisma.legalDocument.create({
     data: {
       documentType: "PRIVACY_NOTICE",
-      version: `test-${suffix}`,
+      version: `t-${suffix.slice(0, 32)}`,
       title: "Integration Privacy Notice",
       content,
       contentHash,
