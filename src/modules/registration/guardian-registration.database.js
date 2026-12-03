@@ -1,0 +1,134 @@
+import test, { after } from "node:test";
+import assert from "node:assert/strict";
+import crypto from "node:crypto";
+import { prisma } from "../../config/prisma.js";
+import { BadRequestError, ConflictError } from "../../classes/errorClasses.js";
+import * as paymentService from "../payment/payment.service.js";
+import * as registrationService from "./registration.service.js";
+
+after(async () => {
+  await prisma.$disconnect();
+});
+
+test("under-18 checkout is blocked until guardian mailbox verification and consent", async () => {
+  const suffix = crypto.randomUUID();
+  const now = new Date();
+  const program = await prisma.trainingProgram.create({
+    data: {
+      title: "Guardian Gate Integration",
+      slug: `guardian-gate-${suffix}`,
+      price: "100.00",
+      currency: "NGN",
+      active: true,
+      telegramGroupUrl: "https://t.me/kpx-test-group",
+    },
+  });
+  const content = "Test guardian authorization notice. This is an integration fixture only.";
+  const contentHash = crypto.createHash("sha256").update(content).digest("hex");
+  const document = await prisma.legalDocument.create({
+    data: {
+      documentType: "GUARDIAN_AUTHORIZATION",
+      version: `test-${suffix.slice(0, 24)}`,
+      title: "Test Guardian Authorization",
+      content,
+      contentHash,
+      status: "PUBLISHED",
+      effectiveAt: now,
+      publishedAt: now,
+    },
+  });
+
+  const input = {
+    name: "Test Minor Student",
+    email: `student-${suffix}@example.invalid`,
+    trainingProgramId: program.id,
+    ageBand: "AGE_13_TO_17",
+    guardian: {
+      fullName: "Test Parent Guardian",
+      email: `guardian-${suffix}@example.invalid`,
+      relationship: "PARENT",
+    },
+  };
+
+  const pending = await paymentService.initializePayment(input);
+  assert.equal(pending.guardianVerificationRequired, true);
+  assert.equal(typeof pending.verificationToken, "string");
+  assert.equal(pending.authorizationUrl, undefined);
+
+  const paymentsBeforeAuthorization = await prisma.payment.count({
+    where: { registrationId: pending.registrationId },
+  });
+  assert.equal(paymentsBeforeAuthorization, 0);
+
+  const tokenHash = crypto.createHash("sha256").update(pending.verificationToken).digest("hex");
+  const challenge = await prisma.guardianVerificationChallenge.findUnique({
+    where: { challengeTokenHash: tokenHash },
+  });
+  assert.ok(challenge);
+  assert.notEqual(challenge.codeHash, "000000");
+  assert.equal(challenge.attempts, 0);
+
+  const outbox = await prisma.emailOutbox.findUnique({
+    where: { dedupeKey: `guardian-verification:${challenge.id}` },
+  });
+  assert.ok(outbox);
+  assert.equal(outbox.type, "GUARDIAN_VERIFICATION");
+  const deliveredCode = outbox.payload.code;
+  assert.match(deliveredCode, /^\d{6}$/);
+
+  const wrongCode = deliveredCode === "000000" ? "000001" : "000000";
+  await assert.rejects(
+    registrationService.verifyGuardianAuthorization({
+      verificationToken: pending.verificationToken,
+      code: wrongCode,
+      guardianAuthorizationDocumentId: document.id,
+      authorizationAccepted: true,
+    }),
+    BadRequestError,
+  );
+  const afterWrongAttempt = await prisma.guardianVerificationChallenge.findUnique({ where: { id: challenge.id } });
+  assert.equal(afterWrongAttempt.attempts, 1);
+
+  const verified = await registrationService.verifyGuardianAuthorization({
+    verificationToken: pending.verificationToken,
+    code: deliveredCode,
+    guardianAuthorizationDocumentId: document.id,
+    authorizationAccepted: true,
+  });
+  assert.equal(verified.verified, true);
+  assert.equal(verified.registrationId, pending.registrationId);
+
+  const guardian = await prisma.registrationGuardian.findUnique({
+    where: { registrationId: pending.registrationId },
+  });
+  assert.equal(guardian.verificationStatus, "VERIFIED");
+
+  const consent = await prisma.consentEvent.findFirst({
+    where: {
+      registrationId: pending.registrationId,
+      guardianId: guardian.id,
+      purpose: "GUARDIAN_AUTHORIZATION",
+      eventType: "GRANTED",
+    },
+  });
+  assert.ok(consent);
+  assert.equal(consent.legalDocumentId, document.id);
+
+  const ready = await registrationService.prepareRegistration(input);
+  assert.equal(ready.guardianVerificationRequired, false);
+
+  await assert.rejects(
+    registrationService.verifyGuardianAuthorization({
+      verificationToken: pending.verificationToken,
+      code: deliveredCode,
+      guardianAuthorizationDocumentId: document.id,
+      authorizationAccepted: true,
+    }),
+    BadRequestError,
+  );
+
+  await assert.rejects(
+    registrationService.prepareRegistration({ ...input, ageBand: "AGE_18_PLUS", guardian: undefined }),
+    ConflictError,
+  );
+});
