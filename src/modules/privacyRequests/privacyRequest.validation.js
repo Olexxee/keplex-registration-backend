@@ -9,9 +9,9 @@ const requestTypes = [
   "PORTABILITY",
   "CONSENT_WITHDRAWAL",
   "COMPLAINT",
-] as const;
+];
 
-const requesterTypes = ["STUDENT", "GUARDIAN", "FORMER_STUDENT", "OTHER"] as const;
+const requesterTypes = ["STUDENT", "GUARDIAN", "FORMER_STUDENT", "OTHER"];
 
 export const submitPrivacyRequestSchema = z.object({
   requestType: z.enum(requestTypes),
