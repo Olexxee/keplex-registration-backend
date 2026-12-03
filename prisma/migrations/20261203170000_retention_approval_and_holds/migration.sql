@@ -2,6 +2,7 @@
 CREATE TYPE "RetentionHoldStatus" AS ENUM ('ACTIVE', 'RELEASED');
 
 ALTER TABLE "RetentionPolicy"
+  ADD COLUMN "createdByAdminId" TEXT,
   ADD COLUMN "approvedAt" TIMESTAMP(3),
   ADD COLUMN "approvedByAdminId" TEXT,
   ADD COLUMN "approvalReference" VARCHAR(120);
@@ -11,10 +12,19 @@ ALTER TABLE "RetentionPolicy"
     CHECK (
       ("approvedAt" IS NULL AND "approvedByAdminId" IS NULL AND "approvalReference" IS NULL)
       OR
-      ("approvedAt" IS NOT NULL AND "approvedByAdminId" IS NOT NULL AND "approvalReference" IS NOT NULL)
+      ("approvedAt" IS NOT NULL AND "approvedByAdminId" IS NOT NULL AND "approvalReference" IS NOT NULL
+        AND "createdByAdminId" IS NOT NULL AND "approvedByAdminId" <> "createdByAdminId")
     ),
   ADD CONSTRAINT "RetentionPolicy_approval_reference_check"
     CHECK ("approvalReference" IS NULL OR length(trim("approvalReference")) > 0);
+
+ALTER TABLE "RetentionPolicy"
+  ADD CONSTRAINT "RetentionPolicy_createdByAdminId_fkey"
+  FOREIGN KEY ("createdByAdminId") REFERENCES "AdminUser"("id")
+  ON DELETE RESTRICT ON UPDATE CASCADE;
+
+CREATE INDEX "RetentionPolicy_createdByAdminId_idx"
+  ON "RetentionPolicy"("createdByAdminId");
 
 ALTER TABLE "RetentionPolicy"
   ADD CONSTRAINT "RetentionPolicy_approvedByAdminId_fkey"
@@ -126,9 +136,17 @@ BEGIN
   IF TG_OP = 'UPDATE' AND OLD."approvedAt" IS NOT NULL AND (
     NEW."approvedAt" IS DISTINCT FROM OLD."approvedAt" OR
     NEW."approvedByAdminId" IS DISTINCT FROM OLD."approvedByAdminId" OR
-    NEW."approvalReference" IS DISTINCT FROM OLD."approvalReference"
+    NEW."approvalReference" IS DISTINCT FROM OLD."approvalReference" OR
+    NEW."recordType" IS DISTINCT FROM OLD."recordType" OR
+    NEW."purpose" IS DISTINCT FROM OLD."purpose" OR
+    NEW."version" IS DISTINCT FROM OLD."version" OR
+    NEW."retentionPeriodDays" IS DISTINCT FROM OLD."retentionPeriodDays" OR
+    NEW."action" IS DISTINCT FROM OLD."action" OR
+    NEW."trigger" IS DISTINCT FROM OLD."trigger" OR
+    NEW."legalBasisNote" IS DISTINCT FROM OLD."legalBasisNote" OR
+    NEW."effectiveAt" IS DISTINCT FROM OLD."effectiveAt"
   ) THEN
-    RAISE EXCEPTION 'Retention policy approval evidence is immutable';
+    RAISE EXCEPTION 'Approved retention policy terms and approval evidence are immutable; create a new version';
   END IF;
   IF TG_OP = 'UPDATE' AND OLD."active" = true AND (
     NEW."recordType" IS DISTINCT FROM OLD."recordType" OR
