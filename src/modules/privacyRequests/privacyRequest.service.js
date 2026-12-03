@@ -108,10 +108,13 @@ export const updateAdminPrivacyRequest = async (id, data, actor) => {
       ? new Date()
       : existing.identityVerifiedAt;
 
-    if (
-      ["IN_REVIEW", "APPROVED", "PARTIALLY_APPROVED", "COMPLETED"].includes(nextStatus) &&
-      !identityVerifiedAt
-    ) {
+    const requiresVerifiedIdentity = [
+      "IN_REVIEW",
+      "APPROVED",
+      "PARTIALLY_APPROVED",
+    ].includes(nextStatus) || (nextStatus === "COMPLETED" && existing.status !== "REJECTED");
+
+    if (requiresVerifiedIdentity && !identityVerifiedAt) {
       throw new ConflictError("Verify the requester's identity or authority before reviewing or completing this request");
     }
     if (nextStatus === "REJECTED" && !(data.decisionReason ?? existing.decisionReason)) {
