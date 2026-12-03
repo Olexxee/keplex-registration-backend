@@ -15,10 +15,10 @@ Every student declared under 18 must complete verified guardian authorization be
 - [x] Additive Prisma models drafted.
 - [x] PostgreSQL migration drafted.
 - [x] Database-level append-only safeguards drafted for consent and admin audit evidence.
-- [ ] Prisma schema validation and generated-client verification.
-- [ ] Migration rehearsal against disposable PostgreSQL.
-- [ ] Automated database constraint and trigger tests.
-- [ ] Review generated SQL, constraints and deletion behaviour.
+- [x] Prisma schema validation and generated-client verification (CI).
+- [x] Full migration application and migration-state check against clean disposable PostgreSQL (CI).
+- [x] Automated database constraint and trigger tests (CI).
+- [x] Initial review of constraints and deletion behaviour; rollback/recovery review remains open.
 - [ ] Registration service enforcement (Phase 03).
 
 ## Safety rules
@@ -41,14 +41,13 @@ Every student declared under 18 must complete verified guardian authorization be
 
 This additive migration creates governance enums, tables, indexes, foreign keys, check constraints and evidence-protection triggers. It does not alter existing registration, payment, workshop, certificate or email-outbox rows.
 
-Do not deploy until Prisma validation, disposable-database migration rehearsal, SQL review, regression tests, and backup/recovery review are complete.
+Do not deploy until the migration rollback/recovery plan, target-database backup, final schema/migration review and operational approval are complete. CI success against an empty disposable database is not production approval.
 
 ## Next steps
 
-1. Validate the Prisma schema and generate the client.
-2. Test migration application and trigger/check-constraint behaviour on disposable PostgreSQL.
-3. Add governance service and validator modules using existing repository conventions.
-4. Enforce guardian authorization and legal acceptance before payment for every under-18 registration.
-5. Continue privacy requests, retention, legal publication and IP governance in later phases.
+1. Complete rollback/recovery review and a second migration rehearsal against a disposable copy of the current schema.
+2. Add governance service and validator modules using existing repository conventions.
+3. Enforce guardian authorization and legal acceptance before payment for every under-18 registration.
+4. Continue privacy requests, retention, legal publication and IP governance in later phases.
 
 This documentation is not a legal opinion or a declaration of NDPA compliance.
