@@ -1329,7 +1329,7 @@ model RetentionPolicy {
   createdAt           DateTime         @default(now())
   updatedAt           DateTime         @updatedAt
   executions RetentionExecution[]
-  approvedByAdmin AdminUser? @relation("RetentionPolicyApprover", fields: [approvedByAdminId], references: [id], onDelete: SetNull)
+  approvedByAdmin AdminUser? @relation("RetentionPolicyApprover", fields: [approvedByAdminId], references: [id], onDelete: Restrict)
   @@unique([recordType, purpose, version])
   @@index([active, effectiveAt])
   @@index([recordType, purpose, active])
@@ -1370,7 +1370,7 @@ model RetentionHold {
   expiresAt         DateTime?
   releaseReason     String?            @db.Text
   createdByAdmin AdminUser @relation("RetentionHoldCreator", fields: [createdByAdminId], references: [id], onDelete: Restrict)
-  releasedByAdmin AdminUser? @relation("RetentionHoldReleaser", fields: [releasedByAdminId], references: [id], onDelete: SetNull)
+  releasedByAdmin AdminUser? @relation("RetentionHoldReleaser", fields: [releasedByAdminId], references: [id], onDelete: Restrict)
   @@index([recordType, recordId, status])
   @@index([status, expiresAt])
   @@index([createdByAdminId, createdAt])
