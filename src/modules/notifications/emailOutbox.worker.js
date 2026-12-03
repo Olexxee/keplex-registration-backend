@@ -9,7 +9,7 @@ import {
 } from "../certificates/certificate.document.js";
 import { sendCertificateEmail } from "../certificates/certificate.email.js";
 import * as outboxDb from "./emailOutbox.db.js";
-import { sendTrainingTelegramAccessEmail, sendWorkshopBookingNotification, sendWorkshopBookingAccessCodeEmail, sendSouvenirNotificationEmail } from "./emailOutbox.email.js";
+import { sendTrainingTelegramAccessEmail, sendWorkshopBookingNotification, sendWorkshopBookingAccessCodeEmail, sendSouvenirNotificationEmail, sendGuardianVerificationEmail } from "./emailOutbox.email.js";
 
 const POLL_INTERVAL_MS = Math.max(1000, Number(process.env.EMAIL_OUTBOX_POLL_INTERVAL_MS) || 5000);
 const MAX_ATTEMPTS = Math.max(1, Number(process.env.EMAIL_OUTBOX_MAX_ATTEMPTS) || 8);
@@ -33,7 +33,7 @@ const processOne = async () => prisma.$transaction(async (tx) => {
   let certificate = null;
   try {
     let result;
-    if (job.type === "TRAINING_TELEGRAM_ACCESS") {
+    if (job.type === "GUARDIAN_VERIFICATION") {\n      if (!job.payload.expiresAt || new Date(job.payload.expiresAt) <= new Date()) {\n        const error = new Error("Guardian verification code expired before delivery.");\n        error.permanent = true;\n        throw error;\n      }\n      result = await sendGuardianVerificationEmail({ id: job.id, ...job.payload });\n    } else if (job.type === "TRAINING_TELEGRAM_ACCESS") {
       result = await sendTrainingTelegramAccessEmail({ id: job.id, ...job.payload });
     } else if (job.type === "WORKSHOP_BOOKING_NOTIFICATION") {
       result = await sendWorkshopBookingNotification({ id: job.id, ...job.payload });
