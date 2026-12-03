@@ -74,3 +74,20 @@ export const cancelRegistration = asyncWrapper(
     });
   },
 );
+
+export const getGuardianAuthorizationDocument = asyncWrapper(async (_req, res) => {
+  const document = await registrationService.getGuardianAuthorizationDocument();
+  return res.status(200).json({
+    success: true,
+    data: document,
+  });
+});
+
+export const verifyGuardianAuthorization = asyncWrapper(async (req, res) => {
+  const result = await registrationService.verifyGuardianAuthorization(req.validated.body);
+  return res.status(200).json({
+    success: true,
+    message: "Guardian authorization verified successfully",
+    data: result,
+  });
+});
