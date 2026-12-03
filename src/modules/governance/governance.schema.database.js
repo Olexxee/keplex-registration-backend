@@ -165,6 +165,114 @@ test("privacy governance constraints and immutable evidence are enforced by Post
     },
   }));
 
+  // Retention policies cannot be activated without approval, and active terms are immutable.
+  const admin = await prisma.adminUser.create({
+    data: {
+      name: "Retention Integration Admin",
+      email: `retention-admin-${suffix}@example.invalid`,
+      passwordHash: "integration-test-hash",
+    },
+  });
+  const retentionPolicy = await prisma.retentionPolicy.create({
+    data: {
+      recordType: "Registration",
+      purpose: `integration-${suffix}`,
+      retentionPeriodDays: 365,
+      action: "REVIEW",
+      trigger: "MANUAL",
+      legalBasisNote: "Integration fixture pending policy review",
+    },
+  });
+  await assert.rejects(prisma.retentionPolicy.update({
+    where: { id: retentionPolicy.id },
+    data: { active: true },
+  }));
+  await prisma.retentionPolicy.update({
+    where: { id: retentionPolicy.id },
+    data: {
+      active: true,
+      approvedAt: now,
+      approvedByAdminId: admin.id,
+      approvalReference: `TEST-APPROVAL-${suffix}`,
+    },
+  });
+  await assert.rejects(prisma.retentionPolicy.update({
+    where: { id: retentionPolicy.id },
+    data: { retentionPeriodDays: 90 },
+  }));
+  await assert.rejects(prisma.retentionPolicy.update({
+    where: { id: retentionPolicy.id },
+    data: { approvalReference: "tampered" },
+  }));
+
+  // Holds must start active, carry a meaningful reason, and be released with actor evidence.
+  const hold = await prisma.retentionHold.create({
+    data: {
+      recordType: "Registration",
+      recordId: registration.id,
+      reason: "Preserve records for a pending legal review",
+      createdByAdminId: admin.id,
+    },
+  });
+  await assert.rejects(prisma.retentionHold.create({
+    data: {
+      recordType: "Registration",
+      recordId: registration.id,
+      reason: "Invalid direct release",
+      status: "RELEASED",
+      createdByAdminId: admin.id,
+      releasedByAdminId: admin.id,
+      releasedAt: now,
+      releaseReason: "Attempt to bypass release workflow",
+    },
+  }));
+  await assert.rejects(prisma.retentionHold.update({
+    where: { id: hold.id },
+    data: { status: "RELEASED" },
+  }));
+  await prisma.retentionHold.update({
+    where: { id: hold.id },
+    data: {
+      status: "RELEASED",
+      releasedAt: now,
+      releasedByAdminId: admin.id,
+      releaseReason: "Legal review concluded; preservation is no longer required",
+    },
+  });
+  await assert.rejects(prisma.retentionHold.update({
+    where: { id: hold.id },
+    data: { reason: "tampered after release" },
+  }));
+  await assert.rejects(prisma.retentionHold.delete({ where: { id: hold.id } }));
+
+  // Dry-run is the only permitted retention execution mode until a deliberate later migration.
+  await assert.rejects(prisma.retentionExecution.create({
+    data: {
+      policyId: retentionPolicy.id,
+      recordType: "Registration",
+      recordId: registration.id,
+      actionAttempted: "DELETE",
+      outcome: "NEEDS_REVIEW",
+      dryRun: false,
+    },
+  }));
+  const execution = await prisma.retentionExecution.create({
+    data: {
+      policyId: retentionPolicy.id,
+      recordType: "Registration",
+      recordId: registration.id,
+      actionAttempted: "REVIEW",
+      outcome: "NEEDS_REVIEW",
+      dryRun: true,
+      actorAdminId: admin.id,
+      actorType: "ADMIN",
+    },
+  });
+  await assert.rejects(prisma.retentionExecution.update({
+    where: { id: execution.id },
+    data: { reason: "tampered" },
+  }));
+  await assert.rejects(prisma.retentionExecution.delete({ where: { id: execution.id } }));
   // Linked governance evidence prevents accidental registration deletion.
   await assert.rejects(prisma.registration.delete({ where: { id: registration.id } }));
 
