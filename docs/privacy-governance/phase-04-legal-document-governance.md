@@ -1,6 +1,6 @@
 # Phase 04 — Legal document governance and drafting
 
-**Status:** Document registry and publication API implemented; CI validation pending  
+**Status:** Document registry, publication API and versioned registration acceptance implemented; backend CI passed. Frontend registration acceptance also passes CI on PR #77.  
 **Branch:** feat/legal-document-governance  
 **Date:** 3 December 2026
 
@@ -55,13 +55,11 @@ These are drafts only. They are not inserted into the database, published or tre
 
 ## Not yet implemented
 
-- Registration-time acceptance of privacy notice and student terms.
-- Guardian acceptance of privacy notice and student terms alongside guardian authorization.
-- Adult acceptance capture.
-- Frontend public legal pages and admin legal-document editor.
-- Publication of approved legal documents.
+- Admin frontend for legal-document drafting and publication; the backend API is available.
+- Dedicated public legal pages and footer navigation for all policy types.
+- Publication of approved legal documents; no approved documents have been inserted or published.
 - Privacy requests, retention execution and copyright register.
 
 ## Safety boundary
 
-Until the privacy notice, student terms and guardian authorization are reviewed and published, the registration endpoint should report those required document types as missing and under-18 checkout must remain blocked. No placeholder documents should be published to make checkout appear functional.
+Until the privacy notice, student terms and guardian authorization are reviewed and published, the registration endpoint reports the missing document types and both adult and under-18 checkout remain blocked. No placeholder documents should be published to make checkout appear functional.
