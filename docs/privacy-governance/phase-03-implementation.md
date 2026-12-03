@@ -20,6 +20,7 @@
 - Under-18 payment initialization returns a guardian-verification-pending response and creates no Payment row or Paystack authorization.
 - Checkout may continue only after the guardian email is verified and the latest authorization event grants the current published document.
 - Existing pending Paystack authorization is reused on subsequent checkout attempts.
+- A PostgreSQL partial unique index enforces at most one PENDING registration payment per registration; the migration fails safely if legacy duplicates require reconciliation.
 - One-time guardian codes are removed from outbox payloads after successful delivery or terminal failure.
 - Frontend validation is not trusted; backend Zod validation and service checks are authoritative.
 
@@ -73,7 +74,7 @@ The following passed in GitHub Actions on 3 December 2026:
 1. Email verification proves mailbox access only. It does not independently prove legal identity or legal guardianship.
 2. No current guardian authorization document has been published as part of this PR. Under-18 checkout therefore fails closed until Phase 04 authors, reviews and publishes it.
 3. Student privacy notice and student terms acceptance are Phase 04.
-4. The pending-payment lookup mitigates repeat checkout duplication, but simultaneous initialization still needs a database-enforced uniqueness/idempotency design after existing payment data is audited.
+4. The partial unique index prevents simultaneous duplicate pending registration payments. The migration includes a preflight check and intentionally stops if pre-existing duplicate pending rows require manual reconciliation.
 5. The current age-band declaration is self-reported. Any risk-based age/authority review process is still to be defined.
 6. No production migration, database access or Render environment change has occurred.
 
@@ -81,5 +82,5 @@ The following passed in GitHub Actions on 3 December 2026:
 
 - Complete frontend PR #77 review and CI.
 - Complete Phase 04 legal-document drafting, admin publication controls and versioned student/guardian acceptance.
-- Add database-enforced payment initialization idempotency after checking existing pending-payment duplicates.
+- Rehearse the new partial unique index migration against a disposable copy of the current database and resolve any legacy duplicate pending payments if found.
 - Rehearse migration against a disposable copy of the current production schema before any deployment.
