@@ -20,7 +20,7 @@ test("legal document drafts require a supported type, version, title and substan
 });
 
 test("draft updates allow content fields but reject type/version changes and unknown fields", () => {
-  assert.equal(updateLegalDocumentDraftSchema.safeParse({ content: "Updated legal content" }).success, true);
+  assert.equal(updateLegalDocumentDraftSchema.safeParse({ content: "Updated legal content. ".repeat(6) }).success, true);
   assert.equal(updateLegalDocumentDraftSchema.safeParse({ version: "2.0" }).success, false);
   assert.equal(updateLegalDocumentDraftSchema.safeParse({ status: "PUBLISHED" }).success, false);
 });
