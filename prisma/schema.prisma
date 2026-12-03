@@ -157,7 +157,7 @@ model Registration {
   certificateSubmissions CertificateSubmission[]
   certificates           Certificate[]
   ageAssessment          RegistrationAgeAssessment?
-  guardians              RegistrationGuardian[]
+  guardian               RegistrationGuardian?
   consentEvents          ConsentEvent[]
   privacyRequests        PrivacyRequest[]
 
@@ -888,6 +888,7 @@ enum EmailOutboxType {
   WORKSHOP_BOOKING_NOTIFICATION
   WORKSHOP_BOOKING_ACCESS_CODE
   CERTIFICATE_DELIVERY
+  GUARDIAN_VERIFICATION
 }
 
 enum EmailOutboxStatus {
@@ -1235,6 +1236,7 @@ model RegistrationGuardian {
   registration Registration @relation(fields: [registrationId], references: [id], onDelete: Restrict)
   verificationChallenges GuardianVerificationChallenge[]
   consentEvents ConsentEvent[]
+  @@unique([registrationId])
   @@index([registrationId, verificationStatus])
   @@index([email])
   @@index([phone])
