@@ -80,7 +80,7 @@ The following passed in GitHub Actions on 3 December 2026:
 
 ## Next actions
 
-- Complete frontend PR #77 review and CI.
+- Complete review of backend PR #43 and frontend PR #77; both currently remain draft and unmerged.
 - Complete Phase 04 legal-document drafting, admin publication controls and versioned student/guardian acceptance.
 - Rehearse the new partial unique index migration against a disposable copy of the current database and resolve any legacy duplicate pending payments if found.
 - Rehearse migration against a disposable copy of the current production schema before any deployment.
