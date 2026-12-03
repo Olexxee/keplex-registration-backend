@@ -33,7 +33,14 @@ const processOne = async () => prisma.$transaction(async (tx) => {
   let certificate = null;
   try {
     let result;
-    if (job.type === "GUARDIAN_VERIFICATION") {\n      if (!job.payload.expiresAt || new Date(job.payload.expiresAt) <= new Date()) {\n        const error = new Error("Guardian verification code expired before delivery.");\n        error.permanent = true;\n        throw error;\n      }\n      result = await sendGuardianVerificationEmail({ id: job.id, ...job.payload });\n    } else if (job.type === "TRAINING_TELEGRAM_ACCESS") {
+    if (job.type === "GUARDIAN_VERIFICATION") {
+      if (!job.payload.expiresAt || new Date(job.payload.expiresAt) <= new Date()) {
+        const error = new Error("Guardian verification code expired before delivery.");
+        error.permanent = true;
+        throw error;
+      }
+      result = await sendGuardianVerificationEmail({ id: job.id, ...job.payload });
+    } else if (job.type === "TRAINING_TELEGRAM_ACCESS") {
       result = await sendTrainingTelegramAccessEmail({ id: job.id, ...job.payload });
     } else if (job.type === "WORKSHOP_BOOKING_NOTIFICATION") {
       result = await sendWorkshopBookingNotification({ id: job.id, ...job.payload });
