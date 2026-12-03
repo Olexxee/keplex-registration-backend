@@ -12,6 +12,14 @@ const getSecretKey = () => {
   return secret;
 };
 
+class PaystackApiError extends Error {
+  constructor(message, httpStatus) {
+    super(message);
+    this.name = "PaystackApiError";
+    this.httpStatus = httpStatus;
+  }
+}
+
 const paystackRequest = async (path, options = {}) => {
   const response = await fetch(`${PAYSTACK_BASE_URL}${path}`, {
     ...options,
@@ -25,7 +33,10 @@ const paystackRequest = async (path, options = {}) => {
   const result = await response.json().catch(() => null);
 
   if (!response.ok || !result?.status) {
-    throw new Error(result?.message || "Paystack request failed");
+    throw new PaystackApiError(
+      result?.message || "Paystack request failed",
+      response.status,
+    );
   }
 
   return result.data;
