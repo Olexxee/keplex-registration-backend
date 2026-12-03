@@ -39,14 +39,12 @@ const ensureCapacityAvailable = async (trainingProgramId, capacity, tx) => {
     return;
   }
 
-  const paidCount = await tx.registration.count({
-    where: {
-      trainingProgramId,
-      status: "PAID",
-    },
-  });
+  const reservedCount = await registrationDb.countCapacityReservingRegistrations(
+    trainingProgramId,
+    tx,
+  );
 
-  if (paidCount >= capacity) {
+  if (reservedCount >= capacity) {
     throw new BadRequestError("This training program is already full");
   }
 };
@@ -155,13 +153,32 @@ export const prepareRegistration = async ({
     }
 
     if (!registration) {
-      await ensureCapacityAvailable(trainingProgramId, program.capacity, tx);
-      registration = await registrationDb.createRegistration({
-        name: normalizedName,
-        email: normalizedEmail,
+      // Lock before the final existence/capacity check. Re-checking after the
+      // lock is essential: another checkout for the same email may have
+      // created the unique registration while this transaction was waiting.
+      await registrationDb.lockTrainingProgramCapacity(trainingProgramId, tx);
+      registration = await registrationDb.findRegistrationByProgramAndEmail(
         trainingProgramId,
-        status: "PENDING",
-      }, tx);
+        normalizedEmail,
+        tx,
+      );
+
+      if (registration?.status === "PAID") {
+        throw new ConflictError("You are already registered for this training program");
+      }
+      if (registration?.status === "CANCELLED" || registration?.status === "EXPIRED") {
+        throw new ConflictError("This registration cannot be reused");
+      }
+
+      if (!registration) {
+        await ensureCapacityAvailable(trainingProgramId, program.capacity, tx);
+        registration = await registrationDb.createRegistration({
+          name: normalizedName,
+          email: normalizedEmail,
+          trainingProgramId,
+          status: "PENDING",
+        }, tx);
+      }
     }
 
     let ageAssessment = await registrationDb.findAgeAssessment(registration.id, tx);
