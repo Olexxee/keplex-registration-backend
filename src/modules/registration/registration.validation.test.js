@@ -33,6 +33,10 @@ test("adult registration cannot use guardian fields to bypass age declaration", 
   const result = createRegistrationSchema.safeParse({
     ...base,
     ageBand: "AGE_18_PLUS",
+    privacyNoticeDocumentId: "privacy-doc",
+    studentTermsDocumentId: "terms-doc",
+    privacyNoticeAcknowledged: true,
+    studentTermsAccepted: true,
     guardian: {
       fullName: "Parent Guardian",
       email: "guardian@example.com",
