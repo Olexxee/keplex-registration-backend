@@ -1,20 +1,39 @@
 import { z } from "zod";
 
 export const createRegistrationSchema = z.object({
-  name: z
-    .string()
-    .trim()
-    .min(2, "Name must be at least 2 characters")
-    .max(100, "Name must not exceed 100 characters"),
-
-  email: z
-    .string()
-    .trim()
-    .email("Enter a valid email address")
-    .max(254, "Email must not exceed 254 characters"),
-
+  name: z.string().trim().min(2, "Name must be at least 2 characters").max(100),
+  email: z.string().trim().email("Enter a valid email address").max(254),
   trainingProgramId: z.string().trim().min(1, "Training program is required"),
+  ageBand: z.enum(["UNDER_13", "AGE_13_TO_17", "AGE_18_PLUS"]),
+  guardian: z.object({
+    fullName: z.string().trim().min(2).max(160),
+    email: z.string().trim().email().max(254),
+    relationship: z.enum(["PARENT", "LEGAL_GUARDIAN", "OTHER_AUTHORIZED_CARER"]),
+  }).optional(),
+}).superRefine((value, context) => {
+  const minor = value.ageBand === "UNDER_13" || value.ageBand === "AGE_13_TO_17";
+  if (minor && !value.guardian) {
+    context.addIssue({
+      code: "custom",
+      path: ["guardian"],
+      message: "Guardian name, email and relationship are required for students under 18",
+    });
+  }
+  if (!minor && value.guardian) {
+    context.addIssue({
+      code: "custom",
+      path: ["guardian"],
+      message: "Guardian details must only be supplied for students under 18",
+    });
+  }
 });
+
+export const verifyGuardianAuthorizationSchema = z.object({
+  verificationToken: z.string().regex(/^[a-f0-9]{64}$/i),
+  code: z.string().regex(/^\d{6}$/),
+  guardianAuthorizationDocumentId: z.string().trim().min(1),
+  authorizationAccepted: z.literal(true),
+}).strict();
 
 export const registrationIdSchema = z.object({
   id: z.string().trim().min(1, "Registration ID is required"),
