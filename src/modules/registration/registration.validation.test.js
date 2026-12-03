@@ -13,7 +13,7 @@ const base = {
 
 test("registration requires an explicit age band", () => {
   assert.equal(createRegistrationSchema.safeParse(base).success, false);
-  assert.equal(createRegistrationSchema.safeParse({ ...base, ageBand: "AGE_18_PLUS" }).success, true);
+  assert.equal(createRegistrationSchema.safeParse({ ...base, ageBand: "AGE_18_PLUS", privacyNoticeDocumentId: "privacy-doc", studentTermsDocumentId: "terms-doc", privacyNoticeAcknowledged: true, studentTermsAccepted: true }).success, true);
 });
 
 test("under-18 registration requires a designated guardian", () => {
@@ -33,6 +33,10 @@ test("adult registration cannot use guardian fields to bypass age declaration", 
   const result = createRegistrationSchema.safeParse({
     ...base,
     ageBand: "AGE_18_PLUS",
+    privacyNoticeDocumentId: "privacy-doc",
+    studentTermsDocumentId: "terms-doc",
+    privacyNoticeAcknowledged: true,
+    studentTermsAccepted: true,
     guardian: {
       fullName: "Parent Guardian",
       email: "guardian@example.com",
@@ -46,7 +50,11 @@ test("guardian verification requires affirmative authorization and strict fields
   const valid = {
     verificationToken: "a".repeat(64),
     code: "123456",
+    privacyNoticeDocumentId: "privacy-123",
+    studentTermsDocumentId: "terms-123",
     guardianAuthorizationDocumentId: "doc-123",
+    privacyNoticeAcknowledged: true,
+    studentTermsAccepted: true,
     authorizationAccepted: true,
   };
   assert.equal(verifyGuardianAuthorizationSchema.safeParse(valid).success, true);

@@ -1,0 +1,42 @@
+import { prisma } from "../../../config/prisma.js";
+
+export const listLegalDocuments = (tx = prisma) =>
+  tx.legalDocument.findMany({
+    orderBy: [{ documentType: "asc" }, { updatedAt: "desc" }],
+  });
+
+export const findLegalDocumentById = (id, tx = prisma) =>
+  tx.legalDocument.findUnique({ where: { id } });
+
+export const createLegalDocument = (data, tx = prisma) =>
+  tx.legalDocument.create({ data });
+
+export const updateLegalDocument = (id, data, tx = prisma) =>
+  tx.legalDocument.update({ where: { id }, data });
+
+export const listEffectivePublishedDocuments = (documentTypes, tx = prisma) =>
+  tx.legalDocument.findMany({
+    where: {
+      documentType: { in: documentTypes },
+      status: "PUBLISHED",
+      effectiveAt: { lte: new Date() },
+    },
+    orderBy: [
+      { documentType: "asc" },
+      { effectiveAt: "desc" },
+      { publishedAt: "desc" },
+    ],
+    select: {
+      id: true,
+      documentType: true,
+      version: true,
+      title: true,
+      content: true,
+      contentHash: true,
+      effectiveAt: true,
+      publishedAt: true,
+    },
+  });
+
+export const createAdminAuditEvent = (data, tx = prisma) =>
+  tx.adminAuditEvent.create({ data });

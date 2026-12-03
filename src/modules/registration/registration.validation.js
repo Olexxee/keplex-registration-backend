@@ -6,6 +6,10 @@ export const createRegistrationSchema = z.object({
   trainingProgramId: z.string().trim().min(1, "Training program is required"),
   ageBand: z.enum(["UNDER_13", "AGE_13_TO_17", "AGE_18_PLUS"]),
   ageDeclaredBy: z.enum(["STUDENT", "PARENT_OR_GUARDIAN"]).default("STUDENT"),
+  privacyNoticeDocumentId: z.string().trim().min(1).optional(),
+  studentTermsDocumentId: z.string().trim().min(1).optional(),
+  privacyNoticeAcknowledged: z.literal(true).optional(),
+  studentTermsAccepted: z.literal(true).optional(),
   guardian: z.object({
     fullName: z.string().trim().min(2).max(160),
     email: z.string().trim().email().max(254),
@@ -27,12 +31,28 @@ export const createRegistrationSchema = z.object({
       message: "Guardian details must only be supplied for students under 18",
     });
   }
+  if (!minor && (
+    !value.privacyNoticeDocumentId ||
+    !value.studentTermsDocumentId ||
+    value.privacyNoticeAcknowledged !== true ||
+    value.studentTermsAccepted !== true
+  )) {
+    context.addIssue({
+      code: "custom",
+      path: ["privacyNoticeAcknowledged"],
+      message: "Adults must review and accept the current Privacy Notice and Student Terms",
+    });
+  }
 });
 
 export const verifyGuardianAuthorizationSchema = z.object({
   verificationToken: z.string().regex(/^[a-f0-9]{64}$/i),
   code: z.string().regex(/^\d{6}$/),
+  privacyNoticeDocumentId: z.string().trim().min(1),
+  studentTermsDocumentId: z.string().trim().min(1),
   guardianAuthorizationDocumentId: z.string().trim().min(1),
+  privacyNoticeAcknowledged: z.literal(true),
+  studentTermsAccepted: z.literal(true),
   authorizationAccepted: z.literal(true),
 }).strict();
 

@@ -13,7 +13,7 @@ on:
       - "docs/privacy-governance/**"
       - ".github/workflows/souvenir-migration-validation.yml"
   push:
-    branches: [main, feature/souvenir-pricing-schema-v1, feature/souvenir-pricing-schedule-api, feat/privacy-governance-schema, feat/guardian-registration-enforcement]
+    branches: [main, feature/souvenir-pricing-schema-v1, feature/souvenir-pricing-schedule-api, feat/privacy-governance-schema, feat/guardian-registration-enforcement, feat/legal-document-governance]
     paths:
       - "prisma/**"
       - "src/modules/souvenirs/**"
@@ -71,3 +71,5 @@ jobs:
         run: node --test src/modules/governance/governance.schema.database.js
       - name: Test guardian registration and payment gate
         run: node --test src/modules/registration/guardian-registration.database.js
+      - name: Test legal document governance and publication safeguards
+        run: node --test src/modules/governance/legalDocuments/legalDocument.database.js

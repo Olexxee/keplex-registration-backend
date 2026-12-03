@@ -23,20 +23,25 @@ test("under-18 checkout is blocked until guardian mailbox verification and conse
       telegramGroupUrl: "https://t.me/kpx-test-group",
     },
   });
-  const content = "Test guardian authorization notice. This is an integration fixture only.";
-  const contentHash = crypto.createHash("sha256").update(content).digest("hex");
-  const document = await prisma.legalDocument.create({
-    data: {
-      documentType: "GUARDIAN_AUTHORIZATION",
-      version: `test-${suffix.slice(0, 24)}`,
-      title: "Test Guardian Authorization",
-      content,
-      contentHash,
-      status: "PUBLISHED",
-      effectiveAt: now,
-      publishedAt: now,
-    },
-  });
+  const createPublishedDocument = async (documentType, title, versionSuffix = suffix) => {
+    const content = `Test ${title}. This is an integration fixture for versioned legal acceptance.`;
+    const contentHash = crypto.createHash("sha256").update(content).digest("hex");
+    return prisma.legalDocument.create({
+      data: {
+        documentType,
+        version: `test-${documentType.slice(0, 4)}-${versionSuffix.slice(0, 20)}`,
+        title,
+        content,
+        contentHash,
+        status: "PUBLISHED",
+        effectiveAt: now,
+        publishedAt: new Date(),
+      },
+    });
+  };
+  const privacyDocument = await createPublishedDocument("PRIVACY_NOTICE", "Test Privacy Notice");
+  const termsDocument = await createPublishedDocument("STUDENT_TERMS", "Test Student Terms");
+  const authorizationDocument = await createPublishedDocument("GUARDIAN_AUTHORIZATION", "Test Guardian Authorization");
 
   const input = {
     name: "Test Minor Student",
@@ -65,7 +70,7 @@ test("under-18 checkout is blocked until guardian mailbox verification and conse
     where: { challengeTokenHash: tokenHash },
   });
   assert.ok(challenge);
-  assert.notEqual(challenge.codeHash, "000000");
+  assert.match(challenge.codeHash, /^[a-f0-9]{32}:[a-f0-9]{64}$/i);
   assert.equal(challenge.attempts, 0);
 
   const outbox = await prisma.emailOutbox.findUnique({
@@ -81,7 +86,11 @@ test("under-18 checkout is blocked until guardian mailbox verification and conse
     registrationService.verifyGuardianAuthorization({
       verificationToken: pending.verificationToken,
       code: wrongCode,
-      guardianAuthorizationDocumentId: document.id,
+      privacyNoticeDocumentId: privacyDocument.id,
+      studentTermsDocumentId: termsDocument.id,
+      guardianAuthorizationDocumentId: authorizationDocument.id,
+      privacyNoticeAcknowledged: true,
+      studentTermsAccepted: true,
       authorizationAccepted: true,
     }),
     BadRequestError,
@@ -92,7 +101,11 @@ test("under-18 checkout is blocked until guardian mailbox verification and conse
   const verified = await registrationService.verifyGuardianAuthorization({
     verificationToken: pending.verificationToken,
     code: deliveredCode,
-    guardianAuthorizationDocumentId: document.id,
+    privacyNoticeDocumentId: privacyDocument.id,
+    studentTermsDocumentId: termsDocument.id,
+    guardianAuthorizationDocumentId: authorizationDocument.id,
+    privacyNoticeAcknowledged: true,
+    studentTermsAccepted: true,
     authorizationAccepted: true,
   });
   assert.equal(verified.verified, true);
@@ -112,7 +125,7 @@ test("under-18 checkout is blocked until guardian mailbox verification and conse
     },
   });
   assert.ok(consent);
-  assert.equal(consent.legalDocumentId, document.id);
+  assert.equal(consent.legalDocumentId, authorizationDocument.id);
 
   const ready = await registrationService.prepareRegistration(input);
   assert.equal(ready.guardianVerificationRequired, false);
@@ -149,7 +162,11 @@ test("under-18 checkout is blocked until guardian mailbox verification and conse
     registrationService.verifyGuardianAuthorization({
       verificationToken: pending.verificationToken,
       code: deliveredCode,
-      guardianAuthorizationDocumentId: document.id,
+      privacyNoticeDocumentId: privacyDocument.id,
+      studentTermsDocumentId: termsDocument.id,
+      guardianAuthorizationDocumentId: authorizationDocument.id,
+      privacyNoticeAcknowledged: true,
+      studentTermsAccepted: true,
       authorizationAccepted: true,
     }),
     BadRequestError,
@@ -159,4 +176,44 @@ test("under-18 checkout is blocked until guardian mailbox verification and conse
     registrationService.prepareRegistration({ ...input, ageBand: "AGE_18_PLUS", guardian: undefined }),
     ConflictError,
   );
+
+  const adultSuffix = crypto.randomUUID();
+  const adultProgram = await prisma.trainingProgram.create({
+    data: {
+      title: "Adult Consent Integration",
+      slug: `adult-consent-${adultSuffix}`,
+      price: "100.00",
+      currency: "NGN",
+      active: true,
+      telegramGroupUrl: "https://t.me/kpx-test-group",
+    },
+  });
+  const adultPrivacy = await createPublishedDocument("PRIVACY_NOTICE", "Adult Privacy Notice", adultSuffix);
+  const adultTerms = await createPublishedDocument("STUDENT_TERMS", "Adult Student Terms", adultSuffix);
+  const adultInput = {
+    name: "Adult Test Student",
+    email: `adult-${adultSuffix}@example.invalid`,
+    trainingProgramId: adultProgram.id,
+    ageBand: "AGE_18_PLUS",
+    ageDeclaredBy: "STUDENT",
+    privacyNoticeDocumentId: adultPrivacy.id,
+    studentTermsDocumentId: adultTerms.id,
+    privacyNoticeAcknowledged: true,
+    studentTermsAccepted: true,
+  };
+  const adultReady = await registrationService.prepareRegistration(adultInput);
+  assert.equal(adultReady.guardianVerificationRequired, false);
+  const adultConsentEvents = await prisma.consentEvent.findMany({
+    where: { registrationId: adultReady.registration.id },
+  });
+  assert.equal(adultConsentEvents.length, 2);
+  assert.ok(adultConsentEvents.every((event) => event.actorType === "STUDENT"));
+  assert.ok(adultConsentEvents.some((event) => event.purpose === "PRIVACY_ACKNOWLEDGEMENT" && event.legalDocumentId === adultPrivacy.id));
+  assert.ok(adultConsentEvents.some((event) => event.purpose === "SERVICE_TERMS" && event.legalDocumentId === adultTerms.id));
+
+  await registrationService.prepareRegistration(adultInput);
+  const adultConsentCount = await prisma.consentEvent.count({
+    where: { registrationId: adultReady.registration.id },
+  });
+  assert.equal(adultConsentCount, 2);
 });

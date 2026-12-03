@@ -1265,3 +1265,6 @@ Both URLs must target the **same database and branch**. Configure both as backen
 
 The Prisma datasource reads `DATABASE_URL` for runtime connections and `DIRECT_URL` for direct CLI connections. Before running migrations or changing production database targets, verify the destination database and complete the approved data-preservation/restore procedure. A connection URL change does not copy data or migrate a database.
 
+
+
+Legal-document governance and working policy drafts are tracked in [Phase 04](docs/privacy-governance/phase-04-legal-document-governance.md). The documents remain drafts and are not approved for publication.

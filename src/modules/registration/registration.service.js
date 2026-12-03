@@ -75,6 +75,41 @@ const buildGuardianChallenge = () => {
   return { verificationToken, tokenHash, code, codeHash: `${codeHash.salt}:${codeHash.hash}`, expiresAt };
 };
 
+const ensureConsentGrant = async ({
+  registration,
+  document,
+  purpose,
+  actorType,
+  actorName,
+  actorEmail,
+  guardianId = null,
+  captureMethod,
+  source,
+  evidenceMetadata = {},
+}, tx) => {
+  const latest = await governanceDb.findLatestConsentEvent(registration.id, purpose, guardianId, tx);
+  if (latest?.eventType === "GRANTED" && latest.legalDocumentId === document.id) return latest;
+  return governanceDb.createConsentEvent({
+    registrationId: registration.id,
+    legalDocumentId: document.id,
+    guardianId,
+    purpose,
+    eventType: "GRANTED",
+    actorType,
+    actorNameSnapshot: actorName,
+    actorEmailSnapshot: actorEmail,
+    capturedAt: new Date(),
+    captureMethod,
+    source,
+    evidenceMetadata: {
+      documentVersion: document.version,
+      documentContentHash: document.contentHash,
+      ...evidenceMetadata,
+    },
+    idempotencyKey: crypto.randomUUID(),
+  }, tx);
+};
+
 export const prepareRegistration = async ({
   name,
   email,
@@ -82,6 +117,10 @@ export const prepareRegistration = async ({
   ageBand,
   ageDeclaredBy = "STUDENT",
   guardian,
+  privacyNoticeDocumentId,
+  studentTermsDocumentId,
+  privacyNoticeAcknowledged,
+  studentTermsAccepted,
 }) => {
   const normalizedName = name.trim();
   const normalizedEmail = normalizeEmail(email);
@@ -139,7 +178,61 @@ export const prepareRegistration = async ({
       }, tx);
     }
 
+    const privacyDocument = await governanceDb.findCurrentPublishedRegistrationDocumentByType(
+      "PRIVACY_NOTICE",
+      tx,
+    );
+    const termsDocument = await governanceDb.findCurrentPublishedRegistrationDocumentByType(
+      "STUDENT_TERMS",
+      tx,
+    );
+    const authorizationDocument = await governanceDb.findCurrentPublishedRegistrationDocumentByType(
+      "GUARDIAN_AUTHORIZATION",
+      tx,
+    );
+
+    const missingDocuments = [
+      !privacyDocument && "PRIVACY_NOTICE",
+      !termsDocument && "STUDENT_TERMS",
+      minor && !authorizationDocument && "GUARDIAN_AUTHORIZATION",
+    ].filter(Boolean);
+    if (missingDocuments.length) {
+      throw new ConflictError(
+        `Required registration legal documents are not currently published: ${missingDocuments.join(", ")}`,
+      );
+    }
+
     if (!minor) {
+      if (
+        privacyNoticeAcknowledged !== true ||
+        studentTermsAccepted !== true ||
+        privacyNoticeDocumentId !== privacyDocument.id ||
+        studentTermsDocumentId !== termsDocument.id
+      ) {
+        throw new ConflictError("Review and accept the current Privacy Notice and Student Terms before continuing");
+      }
+
+      await ensureConsentGrant({
+        registration,
+        document: privacyDocument,
+        purpose: "PRIVACY_ACKNOWLEDGEMENT",
+        actorType: "STUDENT",
+        actorName: registration.name,
+        actorEmail: registration.email,
+        captureMethod: "REGISTRATION_CHECKOUT",
+        source: "registration.checkout",
+      }, tx);
+      await ensureConsentGrant({
+        registration,
+        document: termsDocument,
+        purpose: "SERVICE_TERMS",
+        actorType: "STUDENT",
+        actorName: registration.name,
+        actorEmail: registration.email,
+        captureMethod: "REGISTRATION_CHECKOUT",
+        source: "registration.checkout",
+      }, tx);
+
       const refreshed = await registrationDb.findRegistrationById(registration.id, tx);
       return {
         registration: refreshed,
@@ -169,19 +262,31 @@ export const prepareRegistration = async ({
       }, tx);
     }
 
-    const authorizationDocument = await governanceDb.findPublishedGuardianAuthorizationDocument(tx);
-    if (!authorizationDocument) {
-      throw new ConflictError("Guardian authorization is temporarily unavailable. The academy must publish its current guardian authorization notice before under-18 checkout can continue.");
-    }
-
-    const latestAuthorization = await governanceDb.findLatestGuardianAuthorizationEvent(
+    const latestPrivacyAcknowledgement = await governanceDb.findLatestConsentEvent(
       registration.id,
+      "PRIVACY_ACKNOWLEDGEMENT",
+      guardianRecord.id,
+      tx,
+    );
+    const latestTermsAcceptance = await governanceDb.findLatestConsentEvent(
+      registration.id,
+      "SERVICE_TERMS",
+      guardianRecord.id,
+      tx,
+    );
+    const latestAuthorization = await governanceDb.findLatestConsentEvent(
+      registration.id,
+      "GUARDIAN_AUTHORIZATION",
       guardianRecord.id,
       tx,
     );
 
     if (
       guardianRecord.verificationStatus === "VERIFIED" &&
+      latestPrivacyAcknowledgement?.eventType === "GRANTED" &&
+      latestPrivacyAcknowledgement.legalDocumentId === privacyDocument.id &&
+      latestTermsAcceptance?.eventType === "GRANTED" &&
+      latestTermsAcceptance.legalDocumentId === termsDocument.id &&
       latestAuthorization?.eventType === "GRANTED" &&
       latestAuthorization.legalDocumentId === authorizationDocument.id
     ) {
@@ -252,11 +357,19 @@ export const getGuardianAuthorizationDocument = async () => {
 export const verifyGuardianAuthorization = async ({
   verificationToken,
   code,
+  privacyNoticeDocumentId,
+  studentTermsDocumentId,
   guardianAuthorizationDocumentId,
+  privacyNoticeAcknowledged,
+  studentTermsAccepted,
   authorizationAccepted,
 }) => {
-  if (authorizationAccepted !== true) {
-    throw new BadRequestError("The guardian must affirmatively accept the guardian authorization notice");
+  if (
+    privacyNoticeAcknowledged !== true ||
+    studentTermsAccepted !== true ||
+    authorizationAccepted !== true
+  ) {
+    throw new BadRequestError("The guardian must acknowledge the Privacy Notice and accept the Student Terms and Guardian Authorization");
   }
 
   const tokenHash = crypto.createHash("sha256").update(verificationToken).digest("hex");
@@ -266,12 +379,13 @@ export const verifyGuardianAuthorization = async ({
       return { error: "This guardian verification request is invalid or has expired. Request a new code." };
     }
 
-    const document = await governanceDb.findPublishedGuardianAuthorizationDocumentById(
-      guardianAuthorizationDocumentId,
-      tx,
-    );
-    if (!document) {
-      return { error: "The guardian authorization notice has changed or is no longer published. Reload the notice and try again." };
+    const [privacyDocument, termsDocument, authorizationDocument] = await Promise.all([
+      governanceDb.findPublishedRegistrationDocumentById(privacyNoticeDocumentId, "PRIVACY_NOTICE", tx),
+      governanceDb.findPublishedRegistrationDocumentById(studentTermsDocumentId, "STUDENT_TERMS", tx),
+      governanceDb.findPublishedGuardianAuthorizationDocumentById(guardianAuthorizationDocumentId, tx),
+    ]);
+    if (!privacyDocument || !termsDocument || !authorizationDocument) {
+      return { error: "One or more registration legal documents have changed or are no longer published. Reload the documents and try again." };
     }
 
     if (!verifyVerificationCode(code, challenge.codeHash)) {
@@ -301,24 +415,30 @@ export const verifyGuardianAuthorization = async ({
       verificationExpiresAt: null,
     }, tx);
 
-    await governanceDb.createGuardianAuthorizationEvent({
-      registrationId: challenge.guardian.registrationId,
-      legalDocumentId: document.id,
-      guardianId: challenge.guardianId,
-      purpose: "GUARDIAN_AUTHORIZATION",
-      eventType: "GRANTED",
+    const guardianActor = {
+      registration: { id: challenge.guardian.registrationId },
       actorType: "GUARDIAN",
-      actorNameSnapshot: challenge.guardian.fullName,
-      actorEmailSnapshot: challenge.guardian.email,
-      capturedAt: new Date(),
+      actorName: challenge.guardian.fullName,
+      actorEmail: challenge.guardian.email,
+      guardianId: challenge.guardianId,
       captureMethod: "EMAIL_CHALLENGE",
       source: "registration.guardian-verification",
-      evidenceMetadata: {
-        documentVersion: document.version,
-        documentContentHash: document.contentHash,
-        challengeId: challenge.id,
-      },
-      idempotencyKey: `guardian-authorization:${challenge.id}`,
+      evidenceMetadata: { challengeId: challenge.id },
+    };
+    await ensureConsentGrant({
+      ...guardianActor,
+      document: privacyDocument,
+      purpose: "PRIVACY_ACKNOWLEDGEMENT",
+    }, tx);
+    await ensureConsentGrant({
+      ...guardianActor,
+      document: termsDocument,
+      purpose: "SERVICE_TERMS",
+    }, tx);
+    await ensureConsentGrant({
+      ...guardianActor,
+      document: authorizationDocument,
+      purpose: "GUARDIAN_AUTHORIZATION",
     }, tx);
 
     return { verified: true, registrationId: challenge.guardian.registrationId };
