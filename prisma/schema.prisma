@@ -1181,6 +1181,11 @@ enum RetentionActorType {
   SYSTEM
   ADMIN
 }
+
+enum RetentionHoldStatus {
+  ACTIVE
+  RELEASED
+}
 enum AdminAuditOutcome {
   SUCCESS
   DENIED
