@@ -101,7 +101,11 @@ test("under-18 checkout is blocked until guardian mailbox verification and conse
   const verified = await registrationService.verifyGuardianAuthorization({
     verificationToken: pending.verificationToken,
     code: deliveredCode,
-    guardianAuthorizationDocumentId: document.id,
+    privacyNoticeDocumentId: privacyDocument.id,
+    studentTermsDocumentId: termsDocument.id,
+    guardianAuthorizationDocumentId: authorizationDocument.id,
+    privacyNoticeAcknowledged: true,
+    studentTermsAccepted: true,
     authorizationAccepted: true,
   });
   assert.equal(verified.verified, true);
