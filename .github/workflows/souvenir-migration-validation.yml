@@ -17,6 +17,11 @@ on:
     paths:
       - "prisma/**"
       - "src/modules/souvenirs/**"
+      - "src/modules/registration/**"
+      - "src/modules/payment/**"
+      - "src/modules/notifications/**"
+      - "src/modules/governance/**"
+      - "docs/privacy-governance/**"
       - ".github/workflows/souvenir-migration-validation.yml"
 
 jobs:
