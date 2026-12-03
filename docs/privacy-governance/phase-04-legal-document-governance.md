@@ -1,6 +1,6 @@
 # Phase 04 — Legal document governance and drafting
 
-**Status:** Document registry, publication API and versioned registration acceptance implemented; backend CI passed. Frontend registration acceptance also passes CI on PR #77.  
+**Status:** Backend registry, publication API, versioned registration acceptance and frontend public/admin legal document UI pass CI. PR #44 and PR #77 remain draft/unmerged.  
 **Branch:** feat/legal-document-governance  
 **Date:** 3 December 2026
 
@@ -13,11 +13,13 @@
 - Published documents can be retired; retired versions cannot be reactivated.
 - Admin audit events record draft creation, draft update, publication and retirement, including actor name/role snapshots.
 - Public registration-document endpoint returns the latest effective published versions of PRIVACY_NOTICE, STUDENT_TERMS and GUARDIAN_AUTHORIZATION, and identifies missing document types.
+- Public single-document endpoint serves the latest effective published version of any supported legal-document type.
 - No delete endpoint is provided for legal documents.
 
 ## API
 
 - GET /api/legal-documents/registration — public current registration documents and missing types.
+- GET /api/legal-documents/public/:documentType — public current effective version for a legal-document type.
 - GET /api/legal-documents/admin — admin document register.
 - POST /api/legal-documents/admin — create a DRAFT.
 - PATCH /api/legal-documents/admin/:id — edit a DRAFT only.
@@ -55,9 +57,9 @@ These are drafts only. They are not inserted into the database, published or tre
 
 ## Not yet implemented
 
-- Admin frontend for legal-document drafting and publication; the backend API is available.
-- Dedicated public legal pages and footer navigation for all policy types.
-- Publication of approved legal documents; no approved documents have been inserted or published.
+- Final legal content approval and publication; no approved documents have been inserted or published.
+- Confirmation of actual cookie/analytics inventory and whether a Cookie Notice is needed.
+- Privacy request, retention, and copyright/IP operational workflows (Phases 05–07).
 - Privacy requests, retention execution and copyright register.
 
 ## Safety boundary
