@@ -6,12 +6,22 @@ on:
     paths:
       - "prisma/**"
       - "src/modules/souvenirs/**"
+      - "src/modules/registration/**"
+      - "src/modules/payment/**"
+      - "src/modules/notifications/**"
+      - "src/modules/governance/**"
+      - "docs/privacy-governance/**"
       - ".github/workflows/souvenir-migration-validation.yml"
   push:
-    branches: [main, feature/souvenir-pricing-schema-v1, feature/souvenir-pricing-schedule-api]
+    branches: [main, feature/souvenir-pricing-schema-v1, feature/souvenir-pricing-schedule-api, feat/privacy-governance-schema, feat/guardian-registration-enforcement]
     paths:
       - "prisma/**"
       - "src/modules/souvenirs/**"
+      - "src/modules/registration/**"
+      - "src/modules/payment/**"
+      - "src/modules/notifications/**"
+      - "src/modules/governance/**"
+      - "docs/privacy-governance/**"
       - ".github/workflows/souvenir-migration-validation.yml"
 
 jobs:
@@ -59,3 +69,5 @@ jobs:
         run: node --test src/modules/souvenirs/souvenir.schedule.database.js
       - name: Test privacy governance constraints and evidence immutability
         run: node --test src/modules/governance/governance.schema.database.js
+      - name: Test guardian registration and payment gate
+        run: node --test src/modules/registration/guardian-registration.database.js

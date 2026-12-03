@@ -264,3 +264,47 @@ export const sendSouvenirNotificationEmail = async ({
   }
   return response.json();
 };
+
+
+export const sendGuardianVerificationEmail = async ({ id, guardianName, guardianEmail, studentName, programTitle, code, expiresInMinutes = 10 }) => {
+  const apiKey = process.env.RESEND_API_KEY;
+  const from = process.env.TRANSACTIONAL_FROM_EMAIL || process.env.CERTIFICATE_FROM_EMAIL;
+  const replyTo = process.env.SUPPORT_REPLY_TO_EMAIL;
+  if (!apiKey || !from) throw new Error("Transactional email is not configured.");
+  const safeGuardianName = escapeHtml(guardianName);
+  const safeStudentName = escapeHtml(studentName);
+  const safeProgramTitle = escapeHtml(programTitle);
+  const safeCode = escapeHtml(code);
+  const response = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    signal: AbortSignal.timeout(15000),
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      "Content-Type": "application/json",
+      "Idempotency-Key": `guardian-verification-${id}`,
+    },
+    body: JSON.stringify({
+      from,
+      to: [guardianEmail],
+      ...(replyTo ? { reply_to: replyTo } : {}),
+      subject: "KPX Academy — guardian authorization verification",
+      text: [
+        `Hello ${guardianName},`, "",
+        `A registration has been started for ${studentName} in ${programTitle}.`,
+        "To continue, enter the one-time verification code below on the KPX Academy registration page.",
+        `Verification code: ${code}`,
+        `This code expires in ${expiresInMinutes} minutes and can only be used once.`,
+        "",
+        "Verifying this email confirms access to this mailbox. It does not replace the guardian authorization declaration shown during the verification step.",
+        "If you did not expect this request, ignore this email and do not share the code.",
+        "", "KPX Academy",
+      ].join("\n"),
+      html: `<div style="font-family:Arial,sans-serif;line-height:1.7;color:#222;max-width:600px;margin:auto"><h2 style="color:#17324D">Guardian authorization verification</h2><p>Hello ${safeGuardianName},</p><p>A registration has been started for <strong>${safeStudentName}</strong> in <strong>${safeProgramTitle}</strong>.</p><p>Enter this one-time code on the KPX Academy registration page:</p><p style="font-size:32px;font-weight:700;letter-spacing:8px;color:#17324D;padding:16px 0">${safeCode}</p><p>This code expires in ${Number(expiresInMinutes)} minutes and can only be used once.</p><p>Verifying this email confirms access to this mailbox. It does not replace the guardian authorization declaration shown during the verification step.</p><p>If you did not expect this request, ignore this email and do not share the code.</p><p>Regards,<br/><strong>KPX Academy</strong></p></div>`,
+    }),
+  });
+  if (!response.ok) {
+    const message = await response.text();
+    throw new Error(`Resend email failed (${response.status}): ${message.slice(0, 500)}`);
+  }
+  return response.json();
+};

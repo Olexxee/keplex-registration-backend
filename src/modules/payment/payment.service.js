@@ -183,57 +183,101 @@ export const initializeWorkshopPayment = async ({ reference, token }) => {
   }
 };
 
-export const initializePayment = async ({ name, email, trainingProgramId }) => {
-  /*
-   * Load authoritative programme configuration before creating
-   * a registration, so incomplete onboarding setup cannot leave
-   * an unnecessary pending registration behind.
-   */
+export const initializePayment = async ({
+  name,
+  email,
+  trainingProgramId,
+  ageBand,
+  ageDeclaredBy,
+  guardian,
+}) => {
   const program = await paymentDb.findTrainingProgram(trainingProgramId);
 
-  if (!program) {
-    throw new NotFoundError("Training program not found");
-  }
-
+  if (!program) throw new NotFoundError("Training program not found");
   if (!program.telegramGroupUrl) {
     throw new BadRequestError("This training program is not ready for paid registration. Contact the academy.");
   }
-
   if (program.currency !== "NGN") {
     throw new BadRequestError("Only NGN payments are currently supported");
   }
 
-  const registration = await registrationService.createRegistration({
+  const amountInMinorUnits = toMinorUnits(program.price);
+  if (amountInMinorUnits <= 0) {
+    throw new BadRequestError("The training program price must be greater than zero");
+  }
+
+  const preparation = await registrationService.prepareRegistration({
     name,
     email,
     trainingProgramId,
+    ageBand,
+    ageDeclaredBy,
+    guardian,
   });
 
-  const amountInMinorUnits = toMinorUnits(program.price);
-
-  if (amountInMinorUnits <= 0) {
-    throw new BadRequestError(
-      "The training program price must be greater than zero",
-    );
+  if (preparation.guardianVerificationRequired) {
+    return {
+      registrationId: preparation.registration.id,
+      guardianVerificationRequired: true,
+      verificationToken: preparation.verificationToken,
+      expiresAt: preparation.expiresAt,
+      message: "A guardian verification code has been queued for delivery. Payment remains locked until the guardian completes authorization.",
+    };
   }
 
-  /*
-   * Create the payment record before contacting Paystack.
-   */
-  const payment = await paymentDb.createPayment({
-    registrationId: registration.id,
-    provider: "PAYSTACK",
-    reference: createReference(),
-    amount: program.price,
-    currency: program.currency,
-    status: "PENDING",
-    onboardingSnapshot: {
-      name: registration.name,
-      email: registration.email,
-      programTitle: program.title,
-      telegramGroupUrl: program.telegramGroupUrl,
-    },
-  });
+  const registration = preparation.registration;
+  const pendingPayment = await paymentDb.findPendingRegistrationPayment(registration.id);
+  if (pendingPayment?.authorizationUrl) {
+    return {
+      registrationId: registration.id,
+      paymentId: pendingPayment.id,
+      reference: pendingPayment.reference,
+      authorizationUrl: pendingPayment.authorizationUrl,
+      accessCode: pendingPayment.accessCode,
+      amount: pendingPayment.amount,
+      currency: pendingPayment.currency,
+      guardianVerificationRequired: false,
+    };
+  }
+  if (pendingPayment) {
+    throw new ConflictError("Secure checkout is already being prepared. Try again shortly.");
+  }
+
+  let payment;
+  try {
+    payment = await paymentDb.createPayment({
+      registrationId: registration.id,
+      provider: "PAYSTACK",
+      reference: createReference(),
+      amount: program.price,
+      currency: program.currency,
+      status: "PENDING",
+      onboardingSnapshot: {
+        name: registration.name,
+        email: registration.email,
+        programTitle: program.title,
+        telegramGroupUrl: program.telegramGroupUrl,
+      },
+    });
+  } catch (error) {
+    if (error?.code === "P2002") {
+      const concurrentPayment = await paymentDb.findPendingRegistrationPayment(registration.id);
+      if (concurrentPayment?.authorizationUrl) {
+        return {
+          registrationId: registration.id,
+          paymentId: concurrentPayment.id,
+          reference: concurrentPayment.reference,
+          authorizationUrl: concurrentPayment.authorizationUrl,
+          accessCode: concurrentPayment.accessCode,
+          amount: concurrentPayment.amount,
+          currency: concurrentPayment.currency,
+          guardianVerificationRequired: false,
+        };
+      }
+      throw new ConflictError("A checkout is already being prepared. Try again shortly.");
+    }
+    throw error;
+  }
 
   try {
     const paystackResult = await initializePaystackTransaction({
@@ -242,7 +286,6 @@ export const initializePayment = async ({ name, email, trainingProgramId }) => {
       currency: program.currency,
       reference: payment.reference,
       callback_url: process.env.PAYSTACK_CALLBACK_URL,
-
       metadata: {
         registrationId: registration.id,
         paymentId: payment.id,
@@ -263,12 +306,10 @@ export const initializePayment = async ({ name, email, trainingProgramId }) => {
       accessCode: paystackResult.access_code,
       amount: payment.amount,
       currency: payment.currency,
+      guardianVerificationRequired: false,
     };
   } catch (error) {
-    await paymentDb.updatePayment(payment.id, {
-      status: "FAILED",
-    });
-
+    await paymentDb.updatePayment(payment.id, { status: "FAILED" });
     throw error;
   }
 };
