@@ -3,6 +3,7 @@ import { prisma } from "../../config/prisma.js";
 import { BadRequestError, ConflictError, NotFoundError } from "../../classes/errorClasses.js";
 import * as paymentDb from "./payment.db.js";
 import * as registrationService from "../registration/registration.service.js";
+import { getRegistrationSettlementAction } from "./paymentRegistrationSettlement.js";
 import * as souvenirDb from "../souvenirs/souvenir.db.js";
 import * as emailOutboxService from "../notifications/emailOutbox.service.js";
 import {
@@ -357,6 +358,10 @@ const applyVerifiedTransaction = async (reference, transaction) => {
         reference: payment.reference,
         status: payment.status,
         registrationStatus: payment.registration?.status ?? null,
+        registrationNeedsReview: getRegistrationSettlementAction({
+          registrationStatus: payment.registration?.status,
+          paymentStatus: status,
+        }) === "REVIEW",
         souvenirOrderStatus: payment.souvenirOrder?.status ?? null,
         workshopBookingStatus: payment.workshopBooking?.status ?? null,
         workshopPaymentNeedsReview: Boolean(payment.workshopBookingId)
@@ -389,34 +394,47 @@ const applyVerifiedTransaction = async (reference, transaction) => {
      * payment update.
      */
     let registrationStatus = payment.registration?.status ?? null;
+    let registrationNeedsReview = false;
     let souvenirOrderStatus = payment.souvenirOrder?.status ?? null;
     let workshopBookingStatus = payment.workshopBooking?.status ?? null;
     let workshopPaymentNeedsReview = false;
 
-    if (payment.registrationId && status === "SUCCESS") {
-      const updatedRegistration = await registrationService.markRegistrationPaid(payment.registrationId, tx);
-      registrationStatus = updatedRegistration.status;
-      const onboardingSnapshot = payment.onboardingSnapshot ?? (payment.registration ? {
-        name: payment.registration.name,
-        email: payment.registration.email,
-        programTitle: payment.registration.trainingProgram?.title,
-        telegramGroupUrl: payment.registration.trainingProgram?.telegramGroupUrl,
-      } : null);
-      if (onboardingSnapshot?.telegramGroupUrl && payment.registrationId) {
-        await emailOutboxService.enqueueTrainingTelegramAccessEmail(
-          payment.registrationId,
-          onboardingSnapshot,
-          tx,
-        );
-      } else {
-        console.error("[Payment] Payment confirmed without onboarding email: Telegram link snapshot is missing.", {
-          paymentId: payment.id,
-          registrationId: payment.registrationId,
-        });
+    if (payment.registrationId && (status === "SUCCESS" || status === "REVERSED")) {
+      const settlementAction = getRegistrationSettlementAction({
+        registrationStatus,
+        paymentStatus: status,
+      });
+
+      if (settlementAction === "REVIEW") {
+        // Financial settlement is authoritative. Preserve the closed registration
+        // state and require an operator to decide enrolment/refund handling.
+        // Never roll back a verified Paystack success because enrolment is closed.
+        registrationNeedsReview = true;
+      } else if (settlementAction === "MARK_PAID") {
+        const updatedRegistration = await registrationService.markRegistrationPaid(payment.registrationId, tx);
+        registrationStatus = updatedRegistration.status;
+        const onboardingSnapshot = payment.onboardingSnapshot ?? (payment.registration ? {
+          name: payment.registration.name,
+          email: payment.registration.email,
+          programTitle: payment.registration.trainingProgram?.title,
+          telegramGroupUrl: payment.registration.trainingProgram?.telegramGroupUrl,
+        } : null);
+        if (onboardingSnapshot?.telegramGroupUrl) {
+          await emailOutboxService.enqueueTrainingTelegramAccessEmail(
+            payment.registrationId,
+            onboardingSnapshot,
+            tx,
+          );
+        } else {
+          console.error("[Payment] Payment confirmed without onboarding email: Telegram link snapshot is missing.", {
+            paymentId: payment.id,
+            registrationId: payment.registrationId,
+          });
+        }
+      } else if (settlementAction === "MARK_PENDING") {
+        const updatedRegistration = await registrationService.markRegistrationPending(payment.registrationId, tx);
+        registrationStatus = updatedRegistration.status;
       }
-    } else if (payment.registrationId && status === "REVERSED") {
-      const updatedRegistration = await registrationService.markRegistrationPending(payment.registrationId, tx);
-      registrationStatus = updatedRegistration.status;
     }
 
     if (payment.souvenirOrderId && status === "SUCCESS") {
@@ -547,6 +565,7 @@ const applyVerifiedTransaction = async (reference, transaction) => {
       reference: updatedPayment.reference,
       status: updatedPayment.status,
       registrationStatus,
+      registrationNeedsReview,
       souvenirOrderStatus,
       workshopBookingStatus,
       workshopPaymentNeedsReview,
