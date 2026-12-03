@@ -23,13 +23,13 @@ test("under-18 checkout is blocked until guardian mailbox verification and conse
       telegramGroupUrl: "https://t.me/kpx-test-group",
     },
   });
-  const createPublishedDocument = async (documentType, title) => {
+  const createPublishedDocument = async (documentType, title, versionSuffix = suffix) => {
     const content = `Test ${title}. This is an integration fixture for versioned legal acceptance.`;
     const contentHash = crypto.createHash("sha256").update(content).digest("hex");
     return prisma.legalDocument.create({
       data: {
         documentType,
-        version: `test-${documentType.slice(0, 4)}-${suffix.slice(0, 20)}`,
+        version: `test-${documentType.slice(0, 4)}-${versionSuffix.slice(0, 20)}`,
         title,
         content,
         contentHash,
@@ -176,4 +176,44 @@ test("under-18 checkout is blocked until guardian mailbox verification and conse
     registrationService.prepareRegistration({ ...input, ageBand: "AGE_18_PLUS", guardian: undefined }),
     ConflictError,
   );
+
+  const adultSuffix = crypto.randomUUID();
+  const adultProgram = await prisma.trainingProgram.create({
+    data: {
+      title: "Adult Consent Integration",
+      slug: `adult-consent-${adultSuffix}`,
+      price: "100.00",
+      currency: "NGN",
+      active: true,
+      telegramGroupUrl: "https://t.me/kpx-test-group",
+    },
+  });
+  const adultPrivacy = await createPublishedDocument("PRIVACY_NOTICE", "Adult Privacy Notice", adultSuffix);
+  const adultTerms = await createPublishedDocument("STUDENT_TERMS", "Adult Student Terms", adultSuffix);
+  const adultInput = {
+    name: "Adult Test Student",
+    email: `adult-${adultSuffix}@example.invalid`,
+    trainingProgramId: adultProgram.id,
+    ageBand: "AGE_18_PLUS",
+    ageDeclaredBy: "STUDENT",
+    privacyNoticeDocumentId: adultPrivacy.id,
+    studentTermsDocumentId: adultTerms.id,
+    privacyNoticeAcknowledged: true,
+    studentTermsAccepted: true,
+  };
+  const adultReady = await registrationService.prepareRegistration(adultInput);
+  assert.equal(adultReady.guardianVerificationRequired, false);
+  const adultConsentEvents = await prisma.consentEvent.findMany({
+    where: { registrationId: adultReady.registration.id },
+  });
+  assert.equal(adultConsentEvents.length, 2);
+  assert.ok(adultConsentEvents.every((event) => event.actorType === "STUDENT"));
+  assert.ok(adultConsentEvents.some((event) => event.purpose === "PRIVACY_ACKNOWLEDGEMENT" && event.legalDocumentId === adultPrivacy.id));
+  assert.ok(adultConsentEvents.some((event) => event.purpose === "SERVICE_TERMS" && event.legalDocumentId === adultTerms.id));
+
+  await registrationService.prepareRegistration(adultInput);
+  const adultConsentCount = await prisma.consentEvent.count({
+    where: { registrationId: adultReady.registration.id },
+  });
+  assert.equal(adultConsentCount, 2);
 });
