@@ -31,6 +31,9 @@ model AdminUser {
   governanceAuditEvents AdminAuditEvent[]
   assignedPrivacyRequests PrivacyRequest[]
   retentionExecutions RetentionExecution[]
+  approvedRetentionPolicies RetentionPolicy[] @relation("RetentionPolicyApprover")
+  createdRetentionHolds RetentionHold[] @relation("RetentionHoldCreator")
+  releasedRetentionHolds RetentionHold[] @relation("RetentionHoldReleaser")
 
   @@index([role])
   @@index([active])
@@ -1319,10 +1322,14 @@ model RetentionPolicy {
   trigger             RetentionTrigger
   legalBasisNote      String           @db.Text
   active              Boolean          @default(false)
+  approvedAt          DateTime?
+  approvedByAdminId   String?
+  approvalReference   String?          @db.VarChar(120)
   effectiveAt         DateTime         @default(now())
   createdAt           DateTime         @default(now())
   updatedAt           DateTime         @updatedAt
   executions RetentionExecution[]
+  approvedByAdmin AdminUser? @relation("RetentionPolicyApprover", fields: [approvedByAdminId], references: [id], onDelete: SetNull)
   @@unique([recordType, purpose, version])
   @@index([active, effectiveAt])
   @@index([recordType, purpose, active])
@@ -1338,6 +1345,7 @@ model RetentionExecution {
   reason          String?                   @db.Text
   executedAt      DateTime                  @default(now())
   actorType       RetentionActorType        @default(SYSTEM)
+  dryRun          Boolean                   @default(true)
   actorAdminId    String?
   resultMetadata  Json?
   policy RetentionPolicy @relation(fields: [policyId], references: [id], onDelete: Restrict)
@@ -1346,6 +1354,27 @@ model RetentionExecution {
   @@index([recordType, recordId, executedAt])
   @@index([outcome, executedAt])
   @@index([actorAdminId, executedAt])
+}
+
+
+model RetentionHold {
+  id                String             @id @default(cuid())
+  recordType        String             @db.VarChar(100)
+  recordId          String             @db.VarChar(191)
+  reason            String             @db.Text
+  status            RetentionHoldStatus @default(ACTIVE)
+  createdByAdminId  String
+  releasedByAdminId String?
+  createdAt         DateTime           @default(now())
+  releasedAt        DateTime?
+  expiresAt         DateTime?
+  releaseReason     String?            @db.Text
+  createdByAdmin AdminUser @relation("RetentionHoldCreator", fields: [createdByAdminId], references: [id], onDelete: Restrict)
+  releasedByAdmin AdminUser? @relation("RetentionHoldReleaser", fields: [releasedByAdminId], references: [id], onDelete: SetNull)
+  @@index([recordType, recordId, status])
+  @@index([status, expiresAt])
+  @@index([createdByAdminId, createdAt])
+  @@index([releasedByAdminId, releasedAt])
 }
 
 model AdminAuditEvent {
