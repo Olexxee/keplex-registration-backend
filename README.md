@@ -1268,3 +1268,6 @@ The Prisma datasource reads `DATABASE_URL` for runtime connections and `DIRECT_U
 
 
 Legal-document governance and working policy drafts are tracked in [Phase 04](docs/privacy-governance/phase-04-legal-document-governance.md). The documents remain drafts and are not approved for publication.
+
+
+Privacy request intake and manual case workflow are documented in [Phase 05](docs/privacy-governance/phase-05-privacy-requests.md). The current workflow does not automatically export, correct or erase records.
