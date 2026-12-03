@@ -10,6 +10,24 @@ Every student declared under 18 must complete verified guardian authorization be
 
 ## Implementation status
 
+## Full implementation programme
+
+| Phase | Scope | Status |
+|---|---|---|
+| 01 | Forensic data inventory, data-flow map and privacy risk register | Baseline completed; vendor/production verification remains |
+| 02 | Governance schema, additive migration, database safeguards and CI tests | Implemented on draft PR #42; final review and merge pending |
+| 03 | Age assessment, guardian verification, affirmative authorization and Paystack gate | Audit completed; implementation in progress |
+| 04 | Versioned legal documents, publication controls and student/guardian acceptance | Not started; legal drafting/review dependency |
+| 05 | Privacy request intake, identity checks, access/correction/erasure workflows | Not started |
+| 06 | Retention schedules, legal holds, deletion/anonymization and execution audit | Not started |
+| 07 | Copyright/IP register, instructor agreements and student-work permissions | Not started |
+| 08 | Frontend legal pages, registration UX, consent and guardian verification integration | Not started |
+| 09 | Security hardening: CSRF, refresh-token rotation, rate limits, audit instrumentation, file access | Not started |
+| 10 | Vendor/processor review, incident/breach response, operational controls and launch assessment | Not started |
+
+Phases may overlap where dependencies permit, but legal acceptance and guardian authorization cannot be treated as complete until the applicable documents are approved and published.
+
+
 - [x] Baseline schema/data-flow audit and risk register documented.
 - [x] Governance model proposal documented.
 - [x] Additive Prisma models drafted.
