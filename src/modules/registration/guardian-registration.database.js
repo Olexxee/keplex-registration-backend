@@ -70,7 +70,7 @@ test("under-18 checkout is blocked until guardian mailbox verification and conse
     where: { challengeTokenHash: tokenHash },
   });
   assert.ok(challenge);
-  assert.notEqual(challenge.codeHash, "000000");
+  assert.match(challenge.codeHash, /^[a-f0-9]{32}:[a-f0-9]{64}$/i);
   assert.equal(challenge.attempts, 0);
 
   const outbox = await prisma.emailOutbox.findUnique({
