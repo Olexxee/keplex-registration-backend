@@ -109,7 +109,7 @@ export const publishDocument = async (id, actor) => {
       documentType: updated.documentType,
       version: updated.version,
       contentHash: updated.contentHash,
-      effectiveAt: updated.effectiveAt,
+      effectiveAt: updated.effectiveAt?.toISOString() ?? null,
     }, tx);
     return updated;
   });
