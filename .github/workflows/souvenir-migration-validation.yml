@@ -78,6 +78,8 @@ jobs:
         run: node --test src/modules/governance/governance.schema.database.js
       - name: Test guardian registration and payment gate
         run: node --test src/modules/registration/guardian-registration.database.js
+      - name: Test concurrent registration capacity reservations
+        run: node --test src/modules/registration/registrationCapacity.database.js
       - name: Test legal document governance and publication safeguards
         run: node --test src/modules/governance/legalDocuments/legalDocument.database.js
       - name: Test privacy request identity and audit workflow

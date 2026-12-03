@@ -39,14 +39,15 @@ const ensureCapacityAvailable = async (trainingProgramId, capacity, tx) => {
     return;
   }
 
-  const paidCount = await tx.registration.count({
-    where: {
-      trainingProgramId,
-      status: "PAID",
-    },
-  });
+  // Serialize capacity checks for the same programme. Without the row lock,
+  // concurrent checkouts can both observe the final available seat.
+  await registrationDb.lockTrainingProgramCapacity(trainingProgramId, tx);
+  const reservedCount = await registrationDb.countCapacityReservingRegistrations(
+    trainingProgramId,
+    tx,
+  );
 
-  if (paidCount >= capacity) {
+  if (reservedCount >= capacity) {
     throw new BadRequestError("This training program is already full");
   }
 };

@@ -105,6 +105,17 @@ export const updateRegistrationIfStatus = (id, status, data, tx = prisma) =>
     data,
   });
 
+export const lockTrainingProgramCapacity = (trainingProgramId, tx = prisma) =>
+  tx.$queryRaw`SELECT "id" FROM "TrainingProgram" WHERE "id" = ${trainingProgramId} FOR UPDATE`;
+
+export const countCapacityReservingRegistrations = (trainingProgramId, tx = prisma) =>
+  tx.registration.count({
+    where: {
+      trainingProgramId,
+      status: { in: ["PENDING", "PAID"] },
+    },
+  });
+
 export const countRegistrations = async (where = {}, tx = prisma) => {
   return tx.registration.count({
     where,
