@@ -32,6 +32,7 @@ model AdminUser {
   assignedPrivacyRequests PrivacyRequest[]
   retentionExecutions RetentionExecution[]
   approvedRetentionPolicies RetentionPolicy[] @relation("RetentionPolicyApprover")
+  createdRetentionPolicies RetentionPolicy[] @relation("RetentionPolicyCreator")
   createdRetentionHolds RetentionHold[] @relation("RetentionHoldCreator")
   releasedRetentionHolds RetentionHold[] @relation("RetentionHoldReleaser")
 
@@ -1328,12 +1329,14 @@ model RetentionPolicy {
   legalBasisNote      String           @db.Text
   active              Boolean          @default(false)
   approvedAt          DateTime?
+  createdByAdminId    String?
   approvedByAdminId   String?
   approvalReference   String?          @db.VarChar(120)
   effectiveAt         DateTime         @default(now())
   createdAt           DateTime         @default(now())
   updatedAt           DateTime         @updatedAt
   executions RetentionExecution[]
+  createdByAdmin AdminUser? @relation("RetentionPolicyCreator", fields: [createdByAdminId], references: [id], onDelete: Restrict)
   approvedByAdmin AdminUser? @relation("RetentionPolicyApprover", fields: [approvedByAdminId], references: [id], onDelete: Restrict)
   @@unique([recordType, purpose, version])
   @@index([active, effectiveAt])
