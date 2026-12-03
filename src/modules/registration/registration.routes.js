@@ -1,28 +1,37 @@
 import express from "express";
-
 import * as registrationController from "./registration.controller.js";
-
 import {
   createRegistrationSchema,
   listRegistrationsQuerySchema,
   registrationIdSchema,
-  registrationReferenceSchema,\n  verifyGuardianAuthorizationSchema,
+  registrationReferenceSchema,
+  verifyGuardianAuthorizationSchema,
 } from "./registration.validation.js";
-
 import {
   validateBody,
   validateParams,
   validateQuery,
 } from "../../middlewares/validateMiddleware.js";
-
 import { authMiddleware } from "../../middlewares/authMiddleware.js";
 import { roleMiddleware } from "../../middlewares/roleMiddleware.js";
 
 const registrationRouter = express.Router();
-
 const adminAccess = [authMiddleware, roleMiddleware("ADMIN", "SUPER_ADMIN")];
 
-// Public: fetch the current published guardian authorization notice.\nregistrationRouter.get(\n  "/guardian-authorization-document",\n  registrationController.getGuardianAuthorizationDocument,\n);\n\n// Public: verify guardian mailbox access and record affirmative authorization.\nregistrationRouter.post(\n  "/guardian-verification/verify",\n  validateBody(verifyGuardianAuthorizationSchema),\n  registrationController.verifyGuardianAuthorization,\n);\n\n// Public: create or resume a registration.
+// Public: fetch the current published guardian authorization notice.
+registrationRouter.get(
+  "/guardian-authorization-document",
+  registrationController.getGuardianAuthorizationDocument,
+);
+
+// Public: verify guardian mailbox access and record affirmative authorization.
+registrationRouter.post(
+  "/guardian-verification/verify",
+  validateBody(verifyGuardianAuthorizationSchema),
+  registrationController.verifyGuardianAuthorization,
+);
+
+// Public: create or resume a registration.
 registrationRouter.post(
   "/",
   validateBody(createRegistrationSchema),
