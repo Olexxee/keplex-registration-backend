@@ -26,3 +26,18 @@ export const updateLegalDocumentDraftSchema = createLegalDocumentDraftSchema
   .omit({ documentType: true, version: true })
   .partial()
   .strict();
+
+
+export const legalDocumentTypeParamsSchema = z.object({
+  documentType: z.enum([
+    "PRIVACY_NOTICE",
+    "STUDENT_TERMS",
+    "WEBSITE_TERMS",
+    "REFUND_POLICY",
+    "COPYRIGHT_POLICY",
+    "COOKIE_NOTICE",
+    "MEDIA_RELEASE",
+    "MARKETING_NOTICE",
+    "GUARDIAN_AUTHORIZATION",
+  ]),
+});
