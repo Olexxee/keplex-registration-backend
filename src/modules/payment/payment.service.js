@@ -243,20 +243,41 @@ export const initializePayment = async ({
     throw new ConflictError("Secure checkout is already being prepared. Try again shortly.");
   }
 
-  const payment = await paymentDb.createPayment({
-    registrationId: registration.id,
-    provider: "PAYSTACK",
-    reference: createReference(),
-    amount: program.price,
-    currency: program.currency,
-    status: "PENDING",
-    onboardingSnapshot: {
-      name: registration.name,
-      email: registration.email,
-      programTitle: program.title,
-      telegramGroupUrl: program.telegramGroupUrl,
-    },
-  });
+  let payment;
+  try {
+    payment = await paymentDb.createPayment({
+      registrationId: registration.id,
+      provider: "PAYSTACK",
+      reference: createReference(),
+      amount: program.price,
+      currency: program.currency,
+      status: "PENDING",
+      onboardingSnapshot: {
+        name: registration.name,
+        email: registration.email,
+        programTitle: program.title,
+        telegramGroupUrl: program.telegramGroupUrl,
+      },
+    });
+  } catch (error) {
+    if (error?.code === "P2002") {
+      const concurrentPayment = await paymentDb.findPendingRegistrationPayment(registration.id);
+      if (concurrentPayment?.authorizationUrl) {
+        return {
+          registrationId: registration.id,
+          paymentId: concurrentPayment.id,
+          reference: concurrentPayment.reference,
+          authorizationUrl: concurrentPayment.authorizationUrl,
+          accessCode: concurrentPayment.accessCode,
+          amount: concurrentPayment.amount,
+          currency: concurrentPayment.currency,
+          guardianVerificationRequired: false,
+        };
+      }
+      throw new ConflictError("A checkout is already being prepared. Try again shortly.");
+    }
+    throw error;
+  }
 
   try {
     const paystackResult = await initializePaystackTransaction({
