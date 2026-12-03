@@ -7,6 +7,7 @@ import { getRegistrationSettlementAction } from "./paymentRegistrationSettlement
 import {
   getInitializationRecoveryState,
   getInitializationUncertainMessage,
+  isDefinitivePaystackInitializationRejection,
 } from "./paymentInitializationRecovery.js";
 import * as souvenirDb from "../souvenirs/souvenir.db.js";
 import * as emailOutboxService from "../notifications/emailOutbox.service.js";
@@ -37,12 +38,23 @@ export const toMinorUnits = (amount) => {
 const createReference = () =>
   `KPX-TRN-${Date.now()}-${crypto.randomBytes(6).toString("hex")}`;
 
-const throwInitializationUncertain = (payment, error) => {
+const handlePaystackInitializationError = async (payment, error) => {
+  if (isDefinitivePaystackInitializationRejection({
+    httpStatus: error?.httpStatus,
+    message: error?.message,
+  })) {
+    await paymentDb.updatePayment(payment.id, { status: "FAILED" });
+    throw new BadRequestError(
+      "Paystack rejected this checkout request. Please review the checkout details and try again.",
+    );
+  }
+
   console.error("[Payment] Paystack initialization outcome is uncertain.", {
     paymentId: payment.id,
     reference: payment.reference,
     errorName: error?.name,
     errorCode: error?.code,
+    httpStatus: error?.httpStatus,
   });
 
   throw new ConflictError(getInitializationUncertainMessage(payment.reference));
@@ -111,7 +123,7 @@ export const initializeSouvenirPayment = async ({ orderId, accessToken }) => {
   } catch (error) {
     // A network/timeout/response-persistence failure does not prove Paystack
     // rejected the request. Keep the payment PENDING to block a second charge.
-    throwInitializationUncertain(payment, error);
+    await handlePaystackInitializationError(payment, error);
   }
 };
 const createWorkshopPaymentReference = () =>
