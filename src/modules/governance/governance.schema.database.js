@@ -1,0 +1,173 @@
+import test, { after } from "node:test";
+import assert from "node:assert/strict";
+import { createHash, randomUUID } from "node:crypto";
+import { prisma } from "../../config/prisma.js";
+
+after(async () => {
+  await prisma.$disconnect();
+});
+
+test("privacy governance constraints and immutable evidence are enforced by PostgreSQL", async () => {
+  const suffix = randomUUID();
+  const now = new Date();
+  const content = "KPX Academy privacy notice integration fixture";
+  const contentHash = createHash("sha256").update(content, "utf8").digest("hex");
+
+  const program = await prisma.trainingProgram.create({
+    data: {
+      title: `Governance Integration ${suffix}`,
+      slug: `governance-integration-${suffix}`,
+      price: "100.00",
+    },
+  });
+
+  const registration = await prisma.registration.create({
+    data: {
+      name: "Governance Integration Student",
+      email: `student-${suffix}@example.invalid`,
+      trainingProgramId: program.id,
+    },
+  });
+
+  const ageAssessment = await prisma.registrationAgeAssessment.create({
+    data: {
+      registrationId: registration.id,
+      ageBand: "AGE_13_TO_17",
+      declaredBy: "PARENT_OR_GUARDIAN",
+      assessmentMethod: "INTEGRATION_TEST",
+      assessmentVersion: "1",
+    },
+  });
+
+  const guardian = await prisma.registrationGuardian.create({
+    data: {
+      registrationId: registration.id,
+      fullName: "Integration Test Guardian",
+      email: `guardian-${suffix}@example.invalid`,
+      relationship: "PARENT",
+      verificationStatus: "VERIFIED",
+      verificationMethod: "EMAIL_CHALLENGE",
+      verificationRequestedAt: now,
+      verifiedAt: now,
+    },
+  });
+
+  const document = await prisma.legalDocument.create({
+    data: {
+      documentType: "PRIVACY_NOTICE",
+      version: `t-${suffix.slice(0, 32)}`,
+      title: "Integration Privacy Notice",
+      content,
+      contentHash,
+      status: "PUBLISHED",
+      effectiveAt: now,
+      publishedAt: now,
+    },
+  });
+
+  const challenge = await prisma.guardianVerificationChallenge.create({
+    data: {
+      guardianId: guardian.id,
+      challengeTokenHash: createHash("sha256").update(`token-${suffix}`).digest("hex"),
+      codeHash: createHash("sha256").update(`code-${suffix}`).digest("hex"),
+      expiresAt: new Date(now.getTime() + 5 * 60 * 1000),
+    },
+  });
+
+  const consent = await prisma.consentEvent.create({
+    data: {
+      registrationId: registration.id,
+      legalDocumentId: document.id,
+      guardianId: guardian.id,
+      purpose: "GUARDIAN_AUTHORIZATION",
+      eventType: "GRANTED",
+      actorType: "GUARDIAN",
+      actorNameSnapshot: guardian.fullName,
+      actorEmailSnapshot: guardian.email,
+      captureMethod: "INTEGRATION_TEST",
+      source: "governance.schema.database",
+      idempotencyKey: `consent-${suffix}`,
+    },
+  });
+
+  const audit = await prisma.adminAuditEvent.create({
+    data: {
+      actorNameSnapshot: "Integration Admin",
+      actorRoleSnapshot: "ADMIN",
+      action: "GOVERNANCE_TEST",
+      targetType: "Registration",
+      targetId: registration.id,
+      outcome: "SUCCESS",
+      requestId: `request-${suffix}`,
+    },
+  });
+
+  // Consent and admin audit evidence must never be edited or deleted.
+  await assert.rejects(prisma.consentEvent.update({
+    where: { id: consent.id },
+    data: { source: "tampered" },
+  }));
+  await assert.rejects(prisma.consentEvent.delete({ where: { id: consent.id } }));
+  await assert.rejects(prisma.adminAuditEvent.update({
+    where: { id: audit.id },
+    data: { reason: "tampered" },
+  }));
+  await assert.rejects(prisma.adminAuditEvent.delete({ where: { id: audit.id } }));
+
+  // Published legal text is immutable; retirement is permitted, reactivation is not.
+  await assert.rejects(prisma.legalDocument.update({
+    where: { id: document.id },
+    data: { content: "Changed after publication" },
+  }));
+  await prisma.legalDocument.update({
+    where: { id: document.id },
+    data: { status: "RETIRED" },
+  });
+  await assert.rejects(prisma.legalDocument.update({
+    where: { id: document.id },
+    data: { status: "PUBLISHED" },
+  }));
+
+  // Database check constraints defend against invalid records even if a caller bypasses validation.
+  await assert.rejects(prisma.registrationGuardian.create({
+    data: {
+      registrationId: registration.id,
+      fullName: "No Contact Guardian",
+      relationship: "PARENT",
+    },
+  }));
+  await assert.rejects(prisma.guardianVerificationChallenge.create({
+    data: {
+      guardianId: guardian.id,
+      challengeTokenHash: createHash("sha256").update(`bad-token-${suffix}`).digest("hex"),
+      codeHash: createHash("sha256").update(`bad-code-${suffix}`).digest("hex"),
+      expiresAt: new Date(now.getTime() + 60_000),
+      attempts: -1,
+    },
+  }));
+  await assert.rejects(prisma.legalDocument.create({
+    data: {
+      documentType: "STUDENT_TERMS",
+      version: `bad-hash-${suffix}`,
+      title: "Invalid Hash",
+      content: "Invalid",
+      contentHash: "not-a-sha256-hash",
+    },
+  }));
+  await assert.rejects(prisma.retentionPolicy.create({
+    data: {
+      recordType: "Registration",
+      purpose: "test",
+      retentionPeriodDays: 0,
+      action: "REVIEW",
+      trigger: "MANUAL",
+      legalBasisNote: "Integration fixture",
+    },
+  }));
+
+  // Linked governance evidence prevents accidental registration deletion.
+  await assert.rejects(prisma.registration.delete({ where: { id: registration.id } }));
+
+  assert.ok(ageAssessment.id);
+  assert.ok(challenge.id);
+});

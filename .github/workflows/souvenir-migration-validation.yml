@@ -57,3 +57,5 @@ jobs:
         run: npx prisma migrate status
       - name: Test schedule transactions and database constraints
         run: node --test src/modules/souvenirs/souvenir.schedule.database.js
+      - name: Test privacy governance constraints and evidence immutability
+        run: node --test src/modules/governance/governance.schema.database.js

@@ -1022,6 +1022,10 @@ All routes under `/admin` require the existing admin access token and the `ADMIN
 
 Create hero drafts and publish them explicitly. Publishing archives the previous live version, so drafting or editing a draft does not change the public homepage. Gallery images and resources also remain private to the admin API until published. Resource PDFs are served from Cloudinary; the public site provides an online reader and a direct download link.
 
+## Privacy and child-protection governance
+
+The governance implementation is being developed in controlled phases. See [the privacy governance README](docs/privacy-governance/README.md), [schema proposal](docs/privacy-governance/schema-proposal.md), and [Phase 02 implementation record](docs/privacy-governance/phase-02-implementation.md). The additive schema and migration now pass Prisma validation, clean PostgreSQL migration CI, governance database tests and the existing backend regression suite. Production deployment remains blocked pending rollback/recovery review, a current-schema rehearsal and explicit deployment approval. Under-18 registrations are intended to require verified guardian authorization before payment; that enforcement is a later phase and is not active yet.
+
 ## Souvenir pricing and upload reliability
 
 Souvenir quantity tiers now define a **per-piece unit price**. The backend calculates `quantity × unitPrice` in integer minor units, stores the unit-rate and total-price snapshots, and Paystack charges only the persisted order total. Admins must configure and activate unit rates for legacy tiers after the migration; old fixed-tier totals are deliberately not guessed or converted.
