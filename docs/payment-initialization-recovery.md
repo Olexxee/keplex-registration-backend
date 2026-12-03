@@ -12,10 +12,12 @@ Previously, the catch blocks marked the local payment `FAILED`. The next custome
 
 ## Implemented behavior
 
-- Keep the local payment in `PENDING` whenever the initialization request or persistence of its response fails.
+- Keep the local payment in `PENDING` when the outcome is ambiguous: network failures, timeouts, malformed responses, provider 5xx responses, duplicate-reference responses, or failure to persist a successful initialization response.
+- Mark the attempt `FAILED` only when Paystack returns a definitive non-duplicate 4xx rejection, which confirms the initialization request was rejected.
 - Do not issue a new payment attempt while that pending record exists.
 - If the authorization URL was persisted, return the existing checkout as before.
-- If the authorization URL is missing, return HTTP 409 with the original payment reference and instruct the customer not to pay again.
+- If the authorization URL is missing after an ambiguous outcome, return HTTP 409 with the original payment reference and instruct the customer not to pay again.
+- For a definitive provider rejection, return a safe 400 response and allow a new attempt.
 - Log only the local payment ID, reference, error name, and error code. Do not expose raw provider/network errors to the customer.
 - Apply the same behavior to training, workshops, and souvenirs.
 
@@ -23,7 +25,7 @@ Previously, the catch blocks marked the local payment `FAILED`. The next custome
 
 Paystack documents transaction references as unique and documents duplicate-reference errors. Its Verify Transaction endpoint is the supported way to check a transaction by reference. The current integration does not provide a documented idempotency key for transaction initialization, nor does the Verify response guarantee that the original authorization URL can be recovered.
 
-Therefore, this change does **not** automatically retry initialization using a new reference or assume that a missing verification result proves the original request was never accepted. That would risk duplicate charges.
+Therefore, this change does **not** automatically retry initialization using a new reference or assume that a missing verification result proves the original request was never accepted. It only releases an attempt when the provider explicitly rejects it with a non-duplicate 4xx response. That would risk duplicate charges.
 
 Provider references requiring reconciliation must be checked in Paystack (or through a controlled server-side verification/reconciliation operation) before an operator resolves the local pending attempt.
 
