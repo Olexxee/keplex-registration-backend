@@ -173,6 +173,13 @@ test("privacy governance constraints and immutable evidence are enforced by Post
       passwordHash: "integration-test-hash",
     },
   });
+  const approver = await prisma.adminUser.create({
+    data: {
+      name: "Independent Retention Approver",
+      email: `retention-approver-${suffix}@example.invalid`,
+      passwordHash: "integration-test-hash",
+    },
+  });
   const retentionPolicy = await prisma.retentionPolicy.create({
     data: {
       recordType: "Registration",
@@ -181,18 +188,28 @@ test("privacy governance constraints and immutable evidence are enforced by Post
       action: "REVIEW",
       trigger: "MANUAL",
       legalBasisNote: "Integration fixture pending policy review",
+      createdByAdminId: admin.id,
     },
   });
   await assert.rejects(prisma.retentionPolicy.update({
     where: { id: retentionPolicy.id },
     data: { active: true },
   }));
-  await prisma.retentionPolicy.update({
+  await assert.rejects(prisma.retentionPolicy.update({
     where: { id: retentionPolicy.id },
     data: {
       active: true,
       approvedAt: now,
       approvedByAdminId: admin.id,
+      approvalReference: `SELF-APPROVAL-${suffix}`,
+    },
+  }));
+  await prisma.retentionPolicy.update({
+    where: { id: retentionPolicy.id },
+    data: {
+      active: true,
+      approvedAt: now,
+      approvedByAdminId: approver.id,
       approvalReference: `TEST-APPROVAL-${suffix}`,
     },
   });
@@ -204,7 +221,14 @@ test("privacy governance constraints and immutable evidence are enforced by Post
     where: { id: retentionPolicy.id },
     data: { approvalReference: "tampered" },
   }));
-
+  await prisma.retentionPolicy.update({
+    where: { id: retentionPolicy.id },
+    data: { active: false },
+  });
+  await assert.rejects(prisma.retentionPolicy.update({
+    where: { id: retentionPolicy.id },
+    data: { retentionPeriodDays: 90 },
+  }));
   // Holds must start active, carry a meaningful reason, and be released with actor evidence.
   const hold = await prisma.retentionHold.create({
     data: {
