@@ -49,3 +49,33 @@ export const findLatestGuardianAuthorizationEvent = (registrationId, guardianId,
 
 export const createGuardianAuthorizationEvent = (data, tx = prisma) =>
   tx.consentEvent.create({ data });
+
+
+export const findCurrentPublishedRegistrationDocumentByType = (documentType, tx = prisma) =>
+  tx.legalDocument.findFirst({
+    where: {
+      documentType,
+      status: "PUBLISHED",
+      effectiveAt: { lte: new Date() },
+    },
+    orderBy: [{ effectiveAt: "desc" }, { publishedAt: "desc" }],
+  });
+
+export const findPublishedRegistrationDocumentById = (id, documentType, tx = prisma) =>
+  tx.legalDocument.findFirst({
+    where: {
+      id,
+      documentType,
+      status: "PUBLISHED",
+      effectiveAt: { lte: new Date() },
+    },
+  });
+
+export const findLatestConsentEvent = (registrationId, purpose, guardianId = null, tx = prisma) =>
+  tx.consentEvent.findFirst({
+    where: { registrationId, purpose, guardianId },
+    orderBy: [{ capturedAt: "desc" }, { createdAt: "desc" }],
+  });
+
+export const createConsentEvent = (data, tx = prisma) =>
+  tx.consentEvent.create({ data });
