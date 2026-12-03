@@ -35,7 +35,7 @@ test("under-18 checkout is blocked until guardian mailbox verification and conse
         contentHash,
         status: "PUBLISHED",
         effectiveAt: now,
-        publishedAt: now,
+        publishedAt: new Date(),
       },
     });
   };
