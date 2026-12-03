@@ -5,7 +5,8 @@
 ## Scope delivered in this phase
 
 - Retention policies require documented approval before activation.
-- Approval evidence is immutable. Active policy terms cannot be edited in place; create a new version after deactivation.
+- The policy author and approver must be different administrators.
+- Once approved, policy terms and approval evidence are immutable even after deactivation; create a new version for any change.
 - Retention holds are created active, cannot be deleted, and can only be released through an update that records the releasing administrator, timestamp, and a meaningful reason.
 - Retention execution records are append-only.
 - Retention execution is database-enforced as dry-run only. A future phase must deliberately remove this guard, with separate approval and tests, before any destructive or irreversible retention action is possible.
