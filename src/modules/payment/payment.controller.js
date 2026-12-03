@@ -2,15 +2,12 @@ import { asyncWrapper } from "../../lib/asyncWrapper.js";
 import * as paymentService from "./payment.service.js";
 
 export const initializePayment = asyncWrapper(async (req, res) => {
-  const result = await paymentService.initializePayment({
-    name: req.body.name,
-    email: req.body.email,
-    trainingProgramId: req.body.trainingProgramId,
-  });
-
+  const result = await paymentService.initializePayment(req.validated.body);
   return res.status(201).json({
     success: true,
-    message: "Payment initialized successfully",
+    message: result.guardianVerificationRequired
+      ? "Guardian verification is required before payment can continue"
+      : "Payment initialized successfully",
     data: result,
   });
 });
@@ -25,14 +22,12 @@ export const initializeWorkshopPayment = asyncWrapper(async (req, res) => {
 });
 
 export const verifyPayment = asyncWrapper(async (req, res) => {
-  const result = await paymentService.verifyPayment(req.params.reference);
-
+  const result = await paymentService.verifyPayment(req.validated.params.reference);
   return res.status(200).json({
     success: true,
-    message:
-      result.status === "SUCCESS"
-        ? "Payment verified successfully"
-        : "Payment status retrieved",
+    message: result.status === "SUCCESS"
+      ? "Payment verified successfully"
+      : "Payment status retrieved",
     data: result,
   });
 });
