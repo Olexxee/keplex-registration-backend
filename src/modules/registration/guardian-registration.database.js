@@ -23,20 +23,25 @@ test("under-18 checkout is blocked until guardian mailbox verification and conse
       telegramGroupUrl: "https://t.me/kpx-test-group",
     },
   });
-  const content = "Test guardian authorization notice. This is an integration fixture only.";
-  const contentHash = crypto.createHash("sha256").update(content).digest("hex");
-  const document = await prisma.legalDocument.create({
-    data: {
-      documentType: "GUARDIAN_AUTHORIZATION",
-      version: `test-${suffix.slice(0, 24)}`,
-      title: "Test Guardian Authorization",
-      content,
-      contentHash,
-      status: "PUBLISHED",
-      effectiveAt: now,
-      publishedAt: now,
-    },
-  });
+  const createPublishedDocument = async (documentType, title) => {
+    const content = `Test ${title}. This is an integration fixture for versioned legal acceptance.`;
+    const contentHash = crypto.createHash("sha256").update(content).digest("hex");
+    return prisma.legalDocument.create({
+      data: {
+        documentType,
+        version: `test-${documentType.slice(0, 4)}-${suffix.slice(0, 20)}`,
+        title,
+        content,
+        contentHash,
+        status: "PUBLISHED",
+        effectiveAt: now,
+        publishedAt: now,
+      },
+    });
+  };
+  const privacyDocument = await createPublishedDocument("PRIVACY_NOTICE", "Test Privacy Notice");
+  const termsDocument = await createPublishedDocument("STUDENT_TERMS", "Test Student Terms");
+  const authorizationDocument = await createPublishedDocument("GUARDIAN_AUTHORIZATION", "Test Guardian Authorization");
 
   const input = {
     name: "Test Minor Student",
@@ -81,7 +86,11 @@ test("under-18 checkout is blocked until guardian mailbox verification and conse
     registrationService.verifyGuardianAuthorization({
       verificationToken: pending.verificationToken,
       code: wrongCode,
-      guardianAuthorizationDocumentId: document.id,
+      privacyNoticeDocumentId: privacyDocument.id,
+      studentTermsDocumentId: termsDocument.id,
+      guardianAuthorizationDocumentId: authorizationDocument.id,
+      privacyNoticeAcknowledged: true,
+      studentTermsAccepted: true,
       authorizationAccepted: true,
     }),
     BadRequestError,
@@ -112,7 +121,7 @@ test("under-18 checkout is blocked until guardian mailbox verification and conse
     },
   });
   assert.ok(consent);
-  assert.equal(consent.legalDocumentId, document.id);
+  assert.equal(consent.legalDocumentId, authorizationDocument.id);
 
   const ready = await registrationService.prepareRegistration(input);
   assert.equal(ready.guardianVerificationRequired, false);
@@ -149,7 +158,11 @@ test("under-18 checkout is blocked until guardian mailbox verification and conse
     registrationService.verifyGuardianAuthorization({
       verificationToken: pending.verificationToken,
       code: deliveredCode,
-      guardianAuthorizationDocumentId: document.id,
+      privacyNoticeDocumentId: privacyDocument.id,
+      studentTermsDocumentId: termsDocument.id,
+      guardianAuthorizationDocumentId: authorizationDocument.id,
+      privacyNoticeAcknowledged: true,
+      studentTermsAccepted: true,
       authorizationAccepted: true,
     }),
     BadRequestError,
