@@ -219,7 +219,7 @@ export const initializePayment = async ({
       guardianVerificationRequired: true,
       verificationToken: preparation.verificationToken,
       expiresAt: preparation.expiresAt,
-      message: "A guardian verification code has been sent. Payment remains locked until the guardian completes authorization.",
+      message: "A guardian verification code has been queued for delivery. Payment remains locked until the guardian completes authorization.",
     };
   }
 
