@@ -38,3 +38,28 @@ test("current active registration's own pending payment is left to checkout reco
   ], "current");
   assert.equal(blocker.reference, "old-ref");
 });
+
+test("fully refunded attempts permit re-entry only after every downstream review case is closed", () => {
+  const registration = {
+    id: "closed",
+    status: "CANCELLED",
+    payments: [{
+      reference: "KPX-TRN-REFUNDED",
+      status: "REFUNDED",
+      refundReviewCases: [{ status: "RESOLVED" }, { status: "DISMISSED" }],
+    }],
+  };
+  assert.equal(getRegistrationPaymentBlocker([registration]), null);
+
+  registration.payments[0].refundReviewCases[1].status = "IN_REVIEW";
+  assert.equal(getRegistrationPaymentBlocker([registration]).status, "REFUNDED");
+});
+
+test("a refunded payment without a durable downstream review case remains blocked", () => {
+  const blocker = getRegistrationPaymentBlocker([{
+    id: "closed",
+    status: "CANCELLED",
+    payments: [{ reference: "KPX-TRN-REFUNDED", status: "REFUNDED", refundReviewCases: [] }],
+  }]);
+  assert.equal(blocker.status, "REFUNDED");
+});
