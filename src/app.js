@@ -18,6 +18,8 @@ import privacyRequestRouter from "./modules/privacyRequests/privacyRequest.route
 import { globalRateLimiter } from "./middlewares/rateLimitMiddleware.js";
 import { errorMiddleware } from "./middlewares/errorMiddleware.js";
 import { ForbiddenError } from "./classes/errorClasses.js";
+import { allowedOrigins } from "./config/allowedOrigins.js";
+import { csrfProtection } from "./middlewares/csrfProtection.js";
 
 const app = express();
 
@@ -34,9 +36,6 @@ app.use(
 );
 
 // CORS
-
-import { allowedOrigins } from "./config/allowedOrigins.js";
-import { csrfProtection } from "./middlewares/csrfProtection.js";
 
 console.log("[CORS] Allowed origins:", [...allowedOrigins]);
 
