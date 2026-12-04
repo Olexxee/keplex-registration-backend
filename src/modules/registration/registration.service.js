@@ -139,20 +139,20 @@ export const prepareRegistration = async ({
       throw new ConflictError("You are already registered for this training program");
     }
 
-    if (!registration) {
-      const history = await registrationDb.findRegistrationHistoryByProgramAndEmail(
-        trainingProgramId,
-        normalizedEmail,
-        tx,
-      );
-      const paymentBlocker = getRegistrationPaymentBlocker(history);
-      if (paymentBlocker) {
-        const message = paymentBlocker.status === "PENDING"
-          ? `A previous payment is still unresolved (reference ${paymentBlocker.reference}). Do not pay again. Contact KPX Academy to reconcile it before registering again.`
-          : `A previous payment for this programme requires administrative review (reference ${paymentBlocker.reference}). Contact KPX Academy before starting another checkout.`;
-        throw new ConflictError(message);
-      }
+    const history = await registrationDb.findRegistrationHistoryByProgramAndEmail(
+      trainingProgramId,
+      normalizedEmail,
+      tx,
+    );
+    const paymentBlocker = getRegistrationPaymentBlocker(history, registration?.id);
+    if (paymentBlocker) {
+      const message = paymentBlocker.status === "PENDING"
+        ? `A previous payment is still unresolved (reference ${paymentBlocker.reference}). Do not pay again. Contact KPX Academy to reconcile it before registering again.`
+        : `A previous payment for this programme requires administrative review (reference ${paymentBlocker.reference}). Contact KPX Academy before starting another checkout.`;
+      throw new ConflictError(message);
+    }
 
+    if (!registration) {
       registration = await registrationDb.createRegistration({
         name: normalizedName,
         email: normalizedEmail,
