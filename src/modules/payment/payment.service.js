@@ -270,10 +270,13 @@ export const initializePayment = async ({
   }
 
   const registration = preparation.registration;
-  const latestPayment = await paymentDb.findLatestRegistrationPayment(registration.id);
-  if (["SUCCESS", "REVERSED", "PARTIALLY_REFUNDED", "REFUNDED"].includes(latestPayment?.status)) {
+  const registrationPayments = await paymentDb.findRegistrationPayments(registration.id);
+  const settledOrReversedPayment = registrationPayments.find((payment) =>
+    ["SUCCESS", "REVERSED", "PARTIALLY_REFUNDED", "REFUNDED"].includes(payment.status),
+  );
+  if (settledOrReversedPayment) {
     throw new ConflictError(
-      `A previous payment requires administrative review (reference ${latestPayment.reference}). Contact KPX Academy before starting another checkout.`,
+      `A previous payment requires administrative review (reference ${settledOrReversedPayment.reference}). Contact KPX Academy before starting another checkout.`,
     );
   }
 
