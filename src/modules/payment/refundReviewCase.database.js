@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import crypto from "node:crypto";
 import { prisma } from "../../config/prisma.js";
 import * as reviewService from "./refundReviewCase.service.js";
+import * as paymentService from "./payment.service.js";
 
 after(async () => {
   await prisma.$disconnect();
@@ -93,4 +94,28 @@ test("refund review case workflow rejects resolution without a resolution note",
     }, { id: "missing-admin", role: "ADMIN" }),
     /resolution note is required/i,
   );
+});
+
+
+test("refund webhook without transaction reference opens a durable review case", async () => {
+  const suffix = crypto.randomUUID();
+  const payloadHash = crypto.createHash("sha256").update(`missing-transaction-${suffix}`).digest("hex");
+  const result = await paymentService.processPaystackRefundWebhook({
+    eventType: "refund.pending",
+    data: { refund_reference: `refund-${suffix}`, amount: 5000, currency: "NGN" },
+    payloadHash,
+  });
+
+  assert.equal(result.reviewRequired, true);
+  const event = await prisma.paystackWebhookEvent.findUnique({ where: { payloadHash } });
+  assert.ok(event);
+  assert.ok(event.processedAt);
+  assert.match(event.processingError, /missing transaction_reference/i);
+
+  const reviewCase = await prisma.refundReviewCase.findUnique({
+    where: { sourceWebhookEventId: event.id },
+  });
+  assert.ok(reviewCase);
+  assert.equal(reviewCase.reasonCode, "MISSING_TRANSACTION_REFERENCE");
+  assert.equal(reviewCase.status, "OPEN");
 });
