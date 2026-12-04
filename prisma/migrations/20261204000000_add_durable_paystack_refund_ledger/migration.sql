@@ -16,7 +16,9 @@ CREATE TABLE "PaymentRefund" (
     "lastSyncedAt" TIMESTAMP(3),
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,
-    CONSTRAINT "PaymentRefund_pkey" PRIMARY KEY ("id")
+    CONSTRAINT "PaymentRefund_pkey" PRIMARY KEY ("id"),
+    CONSTRAINT "PaymentRefund_amount_positive_check" CHECK ("amount" > 0),
+    CONSTRAINT "PaymentRefund_deductedAmount_nonnegative_check" CHECK ("deductedAmount" IS NULL OR "deductedAmount" >= 0)
 );
 
 CREATE TABLE "PaystackWebhookEvent" (
@@ -34,7 +36,8 @@ CREATE TABLE "PaystackWebhookEvent" (
     "receivedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "processedAt" TIMESTAMP(3),
     "processingError" TEXT,
-    CONSTRAINT "PaystackWebhookEvent_pkey" PRIMARY KEY ("id")
+    CONSTRAINT "PaystackWebhookEvent_pkey" PRIMARY KEY ("id"),
+    CONSTRAINT "PaystackWebhookEvent_amount_nonnegative_check" CHECK ("amount" IS NULL OR "amount" >= 0)
 );
 
 CREATE UNIQUE INDEX "PaymentRefund_providerRefundId_key" ON "PaymentRefund"("providerRefundId");
