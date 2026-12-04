@@ -113,3 +113,5 @@ jobs:
         run: node --test src/modules/governance/legalDocuments/legalDocument.database.js
       - name: Test privacy request identity and audit workflow
         run: node --test src/modules/privacyRequests/privacyRequest.database.js
+      - name: Test admin email outbox queue summary and safe dead-letter visibility
+        run: node --test src/modules/notifications/emailOutbox.operations.database.js
