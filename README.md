@@ -102,7 +102,7 @@ Authentication-related functionality includes:
 
 Protected routes use authentication middleware before reaching application logic.
 
-**Security review — follow-up required:** the refresh endpoint validates the stored refresh-token hash and session state but does not rotate the refresh token or revoke the previous token on refresh. Access-token middleware validates JWT signature/type/claims but does not consult the corresponding admin session, so logout/session revocation does not immediately invalidate an already-issued access token; its remaining validity is bounded by the 15-minute access-token expiry. Production cookies use `SameSite=None`; explicit CSRF protection or Origin enforcement for credentialed cookie requests has not yet been demonstrated by this source audit. These are security-hardening findings, not claims of a confirmed exploit. Do not describe refresh-token rotation or immediate access-token revocation as implemented until code and tests prove it.
+**Current authentication controls:** refresh tokens are rotated on every successful refresh using an atomic conditional database update. Consumed token hashes are retained; reuse of a consumed token revokes the associated session. Access JWTs include the session ID, and protected requests check that the session is active, unexpired, and belongs to an active admin; the current database role is used. Logout revokes the session and immediately invalidates its access tokens. State-changing requests authenticated by cookies require an allowlisted Origin; explicit Bearer-token requests are not subject to the cookie CSRF check. See [the admin authentication lifecycle runbook](docs/admin-auth-session-lifecycle.md).
 
 ---
 
@@ -565,7 +565,7 @@ DATABASE_URL=
 
 FRONTEND_URL=
 
-JWT_SECRET=
+JWT_ACCESS_SECRET=
 JWT_REFRESH_SECRET=
 
 PAYSTACK_SECRET_KEY=
