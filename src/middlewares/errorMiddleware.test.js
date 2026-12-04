@@ -146,3 +146,34 @@ test("delegates errors after response headers have been sent", () => {
   assert.equal(response.statusCode, null);
   assert.equal(response.body, null);
 });
+test("logs request correlation without query strings, exception messages, or stacks", () => {
+  const error = new Error("database password=do-not-leak");
+  const logged = [];
+  mock.method(console, "error", (entry) => logged.push(entry));
+  const response = {
+    headersSent: false,
+    status(code) { this.statusCode = code; return this; },
+    json(body) { this.body = body; return this; },
+  };
+
+  errorMiddleware(
+    error,
+    {
+      method: "GET",
+      path: "/api/private",
+      originalUrl: "/api/private?token=query-secret",
+      requestId: "server-request-id",
+    },
+    response,
+    () => {},
+  );
+
+  assert.equal(logged.length, 1);
+  const record = JSON.parse(logged[0]);
+  assert.equal(record.requestId, "server-request-id");
+  assert.equal(record.path, "/api/private");
+  assert.equal(record.statusCode, 500);
+  assert.equal(logged[0].includes("query-secret"), false);
+  assert.equal(logged[0].includes("do-not-leak"), false);
+  assert.equal(logged[0].includes("stack"), false);
+});
