@@ -60,7 +60,7 @@ export const findRegistrationById = async (id, tx = prisma) => {
 };
 
 export const lockRegistrationIdentity = (trainingProgramId, email, tx = prisma) =>
-  tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${trainingProgramId}), hashtext(${email}))::text AS lock_result`;
+  tx.$queryRaw`WITH acquired AS MATERIALIZED (SELECT pg_advisory_xact_lock(hashtext(${trainingProgramId}), hashtext(${email}))) SELECT 1::int AS locked FROM acquired`;
 
 export const findRegistrationByProgramAndEmail = async (
   trainingProgramId,
