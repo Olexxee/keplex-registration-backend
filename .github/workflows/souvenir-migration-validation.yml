@@ -84,6 +84,8 @@ jobs:
         run: node --test src/modules/payment/paymentRefund.database.js
       - name: Test refund review case workflow and immutable history
         run: node --test src/modules/payment/refundReviewCase.database.js
+      - name: Test cumulative refund settlement and downstream-state preservation
+        run: node --test src/modules/payment/paymentRefundSettlement.database.js
       - name: Test legal document governance and publication safeguards
         run: node --test src/modules/governance/legalDocuments/legalDocument.database.js
       - name: Test privacy request identity and audit workflow
