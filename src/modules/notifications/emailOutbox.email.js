@@ -1,3 +1,5 @@
+import { createEmailProviderError } from "./emailOutbox.errors.js";
+
 const escapeHtml = (value) =>
   String(value ?? "").replace(/[&<>"']/g, (char) => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
@@ -48,8 +50,7 @@ export const sendTrainingTelegramAccessEmail = async ({ id, name, email, program
     }),
   });
   if (!response.ok) {
-    const message = await response.text();
-    throw new Error(`Resend email failed (${response.status}): ${message.slice(0, 500)}`);
+    throw createEmailProviderError(response.status);
   }
   return response.json();
 };
@@ -146,8 +147,7 @@ export const sendWorkshopBookingNotification = async ({
     }),
   });
   if (!response.ok) {
-    const message = await response.text();
-    throw new Error(`Resend email failed (${response.status}): ${message.slice(0, 500)}`);
+    throw createEmailProviderError(response.status);
   }
   return response.json();
 };
@@ -185,8 +185,7 @@ export const sendWorkshopBookingAccessCodeEmail = async ({ id, name, email, publ
     }),
   });
   if (!response.ok) {
-    const message = await response.text();
-    throw new Error(`Resend email failed (${response.status}): ${message.slice(0, 500)}`);
+    throw createEmailProviderError(response.status);
   }
   return response.json();
 };
@@ -259,8 +258,7 @@ export const sendSouvenirNotificationEmail = async ({
     }),
   });
   if (!response.ok) {
-    const message = await response.text();
-    throw new Error(`Resend email failed (${response.status}): ${message.slice(0, 500)}`);
+    throw createEmailProviderError(response.status);
   }
   return response.json();
 };
@@ -303,8 +301,7 @@ export const sendGuardianVerificationEmail = async ({ id, guardianName, guardian
     }),
   });
   if (!response.ok) {
-    const message = await response.text();
-    throw new Error(`Resend email failed (${response.status}): ${message.slice(0, 500)}`);
+    throw createEmailProviderError(response.status);
   }
   return response.json();
 };
