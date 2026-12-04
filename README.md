@@ -1278,3 +1278,7 @@ Privacy request intake and manual case workflow are documented in [Phase 05](doc
 
 
 The privacy request backend and UI pass CI and provide case intake and manual identity review only; they do not automatically export or erase personal data. See [Phase 05](docs/privacy-governance/phase-05-privacy-requests.md).
+
+## Operational observability
+
+The API exposes `/health` for process liveness and `/ready` for PostgreSQL readiness. Each request receives a server-generated `X-Request-Id`; structured API error logs use that ID and omit query strings, request bodies, raw exception messages and stack traces. See [the operational observability runbook](docs/operational-observability.md) for deployment verification and incident handling.
