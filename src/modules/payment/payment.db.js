@@ -116,8 +116,17 @@ export const findPendingRegistrationPayment = (registrationId, tx = prisma) =>
 export const findPaystackWebhookEventByHash = (payloadHash, tx = prisma) =>
   tx.paystackWebhookEvent.findUnique({ where: { payloadHash } });
 
-export const createPaystackWebhookEvent = (data, tx = prisma) =>
-  tx.paystackWebhookEvent.create({ data });
+export const createPaystackWebhookEvent = async (data, tx = prisma) => {
+  // INSERT ... ON CONFLICT DO NOTHING is atomic under concurrent provider
+  // redelivery. Return the winning row so callers can safely resume it.
+  await tx.paystackWebhookEvent.createMany({
+    data: [data],
+    skipDuplicates: true,
+  });
+  return tx.paystackWebhookEvent.findUnique({
+    where: { payloadHash: data.payloadHash },
+  });
+};
 
 export const updatePaystackWebhookEvent = (id, data, tx = prisma) =>
   tx.paystackWebhookEvent.update({ where: { id }, data });

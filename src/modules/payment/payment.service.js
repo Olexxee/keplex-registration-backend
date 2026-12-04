@@ -920,6 +920,52 @@ export const processPaystackRefundWebhook = async ({ eventType, data, payloadHas
   }
 };
 
+export const processPaystackChargeWebhook = async ({ reference, payloadHash }) => {
+  const normalizedReference = typeof reference === "string" ? reference.trim() : "";
+  if (!normalizedReference || !payloadHash) {
+    throw new BadRequestError("A valid payment reference and webhook payload hash are required");
+  }
+
+  const payment = await paymentDb.findPaymentByReference(normalizedReference);
+  const webhookEvent = await paymentDb.createPaystackWebhookEvent({
+    payloadHash,
+    eventType: "charge.success",
+    transactionReference: normalizedReference,
+    refundReference: null,
+    refundStatus: null,
+    amount: null,
+    currency: null,
+    domain: null,
+    paymentId: payment?.id ?? null,
+  });
+
+  if (!webhookEvent) {
+    throw new Error("Paystack webhook receipt could not be persisted");
+  }
+  if (webhookEvent.processedAt) {
+    return { received: true, duplicate: true };
+  }
+
+  try {
+    const settlement = await verifyPayment(normalizedReference);
+    const reconciledPayment = await paymentDb.findPaymentByReference(normalizedReference);
+    await paymentDb.updatePaystackWebhookEvent(webhookEvent.id, {
+      paymentId: reconciledPayment?.id ?? null,
+      processedAt: new Date(),
+      processingError: null,
+    });
+
+    return { received: true, reconciled: true, settlement };
+  } catch (error) {
+    // Keep processedAt null so Paystack redelivery or manual reconciliation
+    // can retry. Never persist raw provider exceptions in the event ledger.
+    await paymentDb.updatePaystackWebhookEvent(webhookEvent.id, {
+      processingError: "Charge verification failed; awaiting provider retry or manual verification",
+    });
+    throw error;
+  }
+};
+
 // Kept as a compatibility guard for any internal callers. Refund status must
 // come from the dedicated Paystack refund resource, never transaction verify.
 export const verifyRefund = async (reference, refundAmountInMinorUnits) => {

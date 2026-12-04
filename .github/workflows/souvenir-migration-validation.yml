@@ -95,6 +95,8 @@ jobs:
         run: node --test src/modules/registration/registrationReentryPolicy.test.js
       - name: Test active registration uniqueness and identity locking
         run: node --test src/modules/registration/registrationReentry.database.js
+      - name: Test durable and concurrent Paystack webhook receipts
+        run: node --test src/modules/payment/paymentWebhookEvent.database.js
       - name: Test Paystack refund aggregate concurrency and financial invariants
         run: node --test src/modules/payment/paymentRefund.database.js
       - name: Test refund review case workflow and immutable history
