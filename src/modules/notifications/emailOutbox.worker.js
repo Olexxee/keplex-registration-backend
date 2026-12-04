@@ -1,4 +1,5 @@
 import { prisma } from "../../config/prisma.js";
+import { summarizeEmailDeliveryError, getEmailRetryDelayMs } from "./emailOutbox.errors.js";
 import * as certificateDb from "../certificates/certificate.db.js";
 import {
   CERTIFICATE_TEMPLATE_VERSION,
@@ -18,8 +19,6 @@ const ADVISORY_LOCK_RESOURCE = 1;
 let timer = null;
 let isPolling = false;
 let stopped = false;
-
-const retryDelayMs = (attempt) => Math.min(6 * 60 * 60 * 1000, 30 * 1000 * (2 ** Math.max(0, attempt - 1)));
 
 const processOne = async () => prisma.$transaction(async (tx) => {
   const lockRows = await tx.$queryRaw`
@@ -138,7 +137,7 @@ const processOne = async () => prisma.$transaction(async (tx) => {
     }
     await outboxDb.markEmailSent(job.id, result.id ?? null, tx);
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
+    const message = summarizeEmailDeliveryError(error);
     if (certificate) {
       await certificateDb.updateCertificate(certificate.id, {
         lastEmailError: message.slice(0, 1000),
@@ -153,7 +152,7 @@ const processOne = async () => prisma.$transaction(async (tx) => {
       await outboxDb.markEmailDead(job.id, message, tx);
       console.error("[EmailOutbox] Job moved to DEAD", { jobId: job.id, attempts: job.attempts, error: message });
     } else {
-      await outboxDb.scheduleEmailRetry(job.id, new Date(Date.now() + retryDelayMs(job.attempts)), message, tx);
+      await outboxDb.scheduleEmailRetry(job.id, new Date(Date.now() + getEmailRetryDelayMs(job.attempts)), message, tx);
       console.error("[EmailOutbox] Delivery failed; retry scheduled", { jobId: job.id, attempt: job.attempts, error: message });
     }
   }
@@ -174,7 +173,10 @@ const poll = async () => {
     // when multiple app processes are connected to the same database.
     await processOne();
   } catch (error) {
-    console.error("[EmailOutbox] Worker poll failed:", error);
+    console.error("[EmailOutbox] Worker poll failed", {
+      errorName: error?.name ?? "UnknownError",
+      errorCode: typeof error?.code === "string" && /^[A-Za-z0-9_.-]{1,64}$/.test(error.code) ? error.code : null,
+    });
   } finally {
     isPolling = false;
   }
