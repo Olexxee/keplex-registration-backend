@@ -47,9 +47,39 @@ export const findAdminSessionByTokenHash = async (
   });
 };
 
-export const revokeAdminSession = async (id, tx = prisma) => {
-  return tx.adminSession.update({
+export const findAdminSessionById = async (id, tx = prisma) => {
+  return tx.adminSession.findUnique({
     where: { id },
+    include: {
+      adminUser: true,
+    },
+  });
+};
+
+export const rotateAdminSessionRefreshToken = async ({
+  sessionId,
+  currentTokenHash,
+  nextTokenHash,
+  now = new Date(),
+}, tx = prisma) => {
+  const result = await tx.adminSession.updateMany({
+    where: {
+      id: sessionId,
+      refreshTokenHash: currentTokenHash,
+      revokedAt: null,
+      expiresAt: { gt: now },
+    },
+    data: {
+      refreshTokenHash: nextTokenHash,
+    },
+  });
+
+  return result.count === 1;
+};
+
+export const revokeAdminSession = async (id, tx = prisma) => {
+  return tx.adminSession.updateMany({
+    where: { id, revokedAt: null },
     data: {
       revokedAt: new Date(),
     },
