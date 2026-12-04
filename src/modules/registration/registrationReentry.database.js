@@ -29,6 +29,17 @@ test("closed registrations remain historical while only one active registration 
       data: { name: "Returning Student", email, trainingProgramId: program.id, status: "PENDING" },
     });
 
+    const activeRegistration = await registrationDb.findRegistrationByProgramAndEmail(
+      program.id,
+      email,
+    );
+    const registrationHistory = await registrationDb.findRegistrationHistoryByProgramAndEmail(
+      program.id,
+      email,
+    );
+    assert.equal(activeRegistration.status, "PENDING");
+    assert.equal(registrationHistory.length, 2);
+
     await assert.rejects(
       prisma.registration.create({
         data: { name: "Duplicate Active", email, trainingProgramId: program.id, status: "PENDING" },
