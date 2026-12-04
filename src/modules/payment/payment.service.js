@@ -776,6 +776,20 @@ export const processPaystackRefundWebhook = async ({ eventType, data, payloadHas
       if (existingRefund && existingRefund.paymentId !== payment.id) {
         throw new ConflictError("Refund reference is already linked to another payment");
       }
+      if (existingRefund) {
+        if (Number(existingRefund.amount) !== refundAmountMinor / 100
+          || existingRefund.currency !== refundCurrency) {
+          throw new ConflictError("Refund amount or currency changed for an existing provider refund");
+        }
+        if (existingRefund.providerRefundId && providerRefundId
+          && existingRefund.providerRefundId !== providerRefundId) {
+          throw new ConflictError("Provider refund ID changed for an existing refund reference");
+        }
+        if (["PROCESSED", "FAILED"].includes(existingRefund.status)
+          && existingRefund.status !== normalizedStatus) {
+          throw new ConflictError("Paystack returned a conflicting state for a terminal refund");
+        }
+      }
 
       await paymentDb.upsertPaymentRefundByReference(
         refundReference,
