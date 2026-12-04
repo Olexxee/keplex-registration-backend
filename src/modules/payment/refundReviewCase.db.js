@@ -66,13 +66,20 @@ export const findRefundReviewCaseBySourceEvent = (sourceWebhookEventId, tx = pri
 export const findRefundReviewCaseById = (id, tx = prisma) =>
   tx.refundReviewCase.findUnique({ where: { id }, include: refundReviewCaseInclude });
 
+const refundReviewCaseListInclude = {
+  payment: refundReviewCaseInclude.payment,
+  refund: refundReviewCaseInclude.refund,
+  sourceWebhookEvent: refundReviewCaseInclude.sourceWebhookEvent,
+  assignedAdmin: refundReviewCaseInclude.assignedAdmin,
+};
+
 export const listRefundReviewCases = ({ where, skip, take }, tx = prisma) =>
   tx.refundReviewCase.findMany({
     where,
     skip,
     take,
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-    include: refundReviewCaseInclude,
+    include: refundReviewCaseListInclude,
   });
 
 export const countRefundReviewCases = (where, tx = prisma) =>
