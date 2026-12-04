@@ -400,16 +400,18 @@ const applyVerifiedTransaction = async (reference, transaction) => {
     // recorded refund or rerun settlement side effects.
     if (["PARTIALLY_REFUNDED", "REFUNDED"].includes(payment.status)
       || (payment.status === "REVERSED" && !refundSettlementStatus)) {
+      const refundOrReversalNeedsReview = ["PARTIALLY_REFUNDED", "REFUNDED", "REVERSED"].includes(payment.status);
       return {
         reference: payment.reference,
         status: payment.status,
         registrationStatus: payment.registration?.status ?? null,
-        registrationNeedsReview: false,
+        registrationNeedsReview: refundOrReversalNeedsReview && Boolean(payment.registrationId),
         souvenirOrderStatus: payment.souvenirOrder?.status ?? null,
+        souvenirPaymentNeedsReview: refundOrReversalNeedsReview && Boolean(payment.souvenirOrderId),
         workshopBookingStatus: payment.workshopBooking?.status ?? null,
-        workshopPaymentNeedsReview: false,
+        workshopPaymentNeedsReview: refundOrReversalNeedsReview && Boolean(payment.workshopBookingId),
         alreadyProcessed: true,
-        refundSettlement: true,
+        refundSettlement: ["PARTIALLY_REFUNDED", "REFUNDED"].includes(payment.status),
       };
     }
 
@@ -458,10 +460,12 @@ const applyVerifiedTransaction = async (reference, transaction) => {
      * payment update.
      */
     let registrationStatus = payment.registration?.status ?? null;
-    let registrationNeedsReview = false;
+    const refundOrReversalNeedsReview = ["PARTIALLY_REFUNDED", "REFUNDED", "REVERSED"].includes(status);
+    let registrationNeedsReview = refundOrReversalNeedsReview && Boolean(payment.registrationId);
     let souvenirOrderStatus = payment.souvenirOrder?.status ?? null;
+    let souvenirPaymentNeedsReview = refundOrReversalNeedsReview && Boolean(payment.souvenirOrderId);
     let workshopBookingStatus = payment.workshopBooking?.status ?? null;
-    let workshopPaymentNeedsReview = false;
+    let workshopPaymentNeedsReview = refundOrReversalNeedsReview && Boolean(payment.workshopBookingId);
 
     if (payment.registrationId && status === "SUCCESS") {
       const settlementAction = getRegistrationSettlementAction({
@@ -599,6 +603,7 @@ const applyVerifiedTransaction = async (reference, transaction) => {
       registrationStatus,
       registrationNeedsReview,
       souvenirOrderStatus,
+      souvenirPaymentNeedsReview,
       workshopBookingStatus,
       workshopPaymentNeedsReview,
       alreadyProcessed: false,
