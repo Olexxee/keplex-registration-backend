@@ -77,3 +77,17 @@ Do not remove the lock or move provider calls outside the transaction without fi
 
 - `src/modules/notifications/emailOutbox.errors.test.js` covers permanent/transient HTTP classification, safe error summaries and bounded backoff.
 - `src/modules/notifications/emailOutbox.database.js` covers distinct concurrent claims, retry state changes and stale-job recovery.
+## Admin operations endpoint
+
+Authenticated `ADMIN` and `SUPER_ADMIN` users can request:
+
+`GET /api/notifications/admin/email-outbox/summary`
+
+The response includes:
+
+- Worker enabled/running/polling state, configuration reason, start time, last poll/job/failure timestamps and safe failure class.
+- Queue counts grouped by status and job type.
+- Due pending and stale processing counts.
+- Total dead-letter count and the latest 20 dead jobs, with safe failure categories.
+
+The endpoint deliberately excludes job payloads, recipient addresses, provider response bodies and raw historical error text. It is read-only; it does not retry or mutate jobs. A worker status of disabled may be expected in local development; production delivery requires `EMAIL_OUTBOX_WORKER_ENABLED=true` and valid Resend configuration on the delivery service.
