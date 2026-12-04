@@ -745,7 +745,7 @@ export const processPaystackRefundWebhook = async ({ eventType, data, payloadHas
       // Serialize refund aggregation per parent payment. Without this row lock,
       // two distinct processed-refund webhooks can both read the same aggregate
       // and concurrently approve a cumulative total above the original charge.
-      await tx.$queryRaw`SELECT "id" FROM "Payment" WHERE "id" = ${payment.id} FOR UPDATE`;
+      await paymentDb.lockPaymentRefundAggregate(payment.id, tx);
 
       const existingRefund = await paymentDb.findPaymentRefundByReference(refundReference, tx);
       const otherProcessed = await tx.paymentRefund.aggregate({
