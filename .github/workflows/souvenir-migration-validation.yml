@@ -82,6 +82,8 @@ jobs:
         run: node --test src/modules/registration/registrationCapacity.database.js
       - name: Test Paystack refund aggregate concurrency and financial invariants
         run: node --test src/modules/payment/paymentRefund.database.js
+      - name: Test refund review case workflow and immutable history
+        run: node --test src/modules/payment/refundReviewCase.database.js
       - name: Test legal document governance and publication safeguards
         run: node --test src/modules/governance/legalDocuments/legalDocument.database.js
       - name: Test privacy request identity and audit workflow
