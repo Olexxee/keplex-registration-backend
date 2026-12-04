@@ -35,19 +35,8 @@ app.use(
 
 // CORS
 
-const configuredFrontendOrigins = (process.env.FRONTEND_URL ?? "")
-  .split(",")
-  .map((origin) => origin.trim().replace(/\/+$/, ""))
-  .filter(Boolean);
-
-const allowedOrigins = new Set([
-  ...configuredFrontendOrigins,
-  "https://kpxacademy.com.ng",
-  "https://www.kpxacademy.com.ng",
-  "https://keplexregistration.vercel.app",
-  "http://localhost:5173",
-  "http://127.0.0.1:5173",
-]);
+import { allowedOrigins } from "./config/allowedOrigins.js";
+import { csrfProtection } from "./middlewares/csrfProtection.js";
 
 console.log("[CORS] Allowed origins:", [...allowedOrigins]);
 
@@ -80,6 +69,7 @@ app.use(
 );
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
+app.use(csrfProtection);
 
 // HEALTH CHECK
 
