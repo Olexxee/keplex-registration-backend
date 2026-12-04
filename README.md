@@ -428,27 +428,17 @@ Security is treated as a server-level concern rather than something delegated to
 
 ## Global Rate Limiting
 
-The API uses global rate limiting to restrict excessive requests.
+The API applies a baseline per-IP rate limit across all routes, with stricter route-specific limits for sensitive public actions.
 
 Current configuration:
 
-```text
-20 requests / minute / IP
-```
+| Scope | Limit |
+| --- | --- |
+| Global API baseline | 60 requests / minute / IP |
+| Admin login attempts | 10 requests / 15 minutes / IP (in addition to the global limit) |
+| Public privacy-request intake | 5 requests / hour / IP (in addition to the global limit) |
 
-The limiter is applied at the Express application level rather than individually to every route.
-
-```text
-Client
-  ↓
-Global Rate Limiter
-  ↓
-Application
-  ↓
-Routes
-```
-
-This provides a baseline defense against excessive request traffic.
+The global limiter accommodates normal public-page data loading while preserving a baseline against excessive traffic. Credential attempts and privacy-request submissions retain their stricter dedicated limits. Any additional sensitive write endpoint should receive a route-specific limit rather than reducing the capacity of ordinary public reads.
 
 ---
 

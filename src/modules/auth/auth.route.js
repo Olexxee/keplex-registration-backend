@@ -4,12 +4,13 @@ import { authMiddleware } from "../../middlewares/authMiddleware.js";
 import { roleMiddleware } from "../../middlewares/roleMiddleware.js";
 import { validateBody } from "../../middlewares/validateMiddleware.js";
 import { loginSchema, createAdminSchema } from "./auth.validation.js";
+import { authLoginRateLimiter } from "../../middlewares/rateLimitMiddleware.js";
 
 
 const authRouter = express.Router();
 
 // Public
-authRouter.post("/login", validateBody(loginSchema), controller.login);
+authRouter.post("/login", authLoginRateLimiter, validateBody(loginSchema), controller.login);
 
 authRouter.post("/refresh", controller.refresh);
 
