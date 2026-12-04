@@ -27,7 +27,7 @@ test("outbox claims are distinct, retries release the claim, and stale jobs are 
           status: "PROCESSING",
           attempts: 1,
           lockedAt: new Date(Date.now() - 6 * 60 * 1000),
-          availableAt: new Date(Date.now() - 6 * 60 * 1000),
+          availableAt: new Date(Date.now() + 60 * 60 * 1000),
         },
       ],
     });
