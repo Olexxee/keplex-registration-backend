@@ -712,6 +712,10 @@ export const processPaystackRefundWebhook = async ({ eventType, data, payloadHas
     if (refund.transaction_reference && refund.transaction_reference !== payment.reference) {
       throw new ConflictError("Paystack refund belongs to a different transaction");
     }
+    if (refund.transaction != null && payment.providerReference != null
+      && String(refund.transaction) !== String(payment.providerReference)) {
+      throw new ConflictError("Paystack refund transaction ID does not match the original payment");
+    }
 
     const originalAmountMinor = toMinorUnits(payment.amount);
     if (refundAmountMinor > originalAmountMinor) {
