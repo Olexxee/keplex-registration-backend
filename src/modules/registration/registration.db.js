@@ -38,6 +38,9 @@ const registrationInclude = {
       status: true,
       paidAt: true,
       createdAt: true,
+      refundReviewCases: {
+        select: { status: true },
+      },
     },
     orderBy: {
       createdAt: "desc",
