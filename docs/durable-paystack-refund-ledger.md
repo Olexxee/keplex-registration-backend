@@ -32,6 +32,7 @@ This subsystem records Paystack refunds independently from payments, reconciles 
 - Refund reconciliation does not mutate Registration, WorkshopBooking, SouvenirOrder, production, fulfilment, or customer access state.
 - Each newly processed refund opens an auditable review case. The case carries the payment/refund references, amount totals and downstream entity state so an operator can decide what operational action is appropriate.
 - A later transaction verification cannot overwrite `PARTIALLY_REFUNDED` or `REFUNDED` with `SUCCESS` or run the ordinary reversal side effects.
+- A transaction-level `reversed` result without a processed refund ledger marks the payment `REVERSED` and flags linked business entities for review. It does not automatically move a paid registration to pending, a souvenir order to awaiting payment, or a confirmed workshop booking back to accepted. A transaction status alone is not an operational cancellation instruction.
 - Workshop payment initialization is blocked after a successful, partially refunded or fully refunded attempt. Training registration already blocks checkout once the registration is `PAID`; paid souvenir orders are not eligible for another checkout.
 
 ## Operational boundaries
