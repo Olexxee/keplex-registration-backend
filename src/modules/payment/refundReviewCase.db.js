@@ -52,6 +52,14 @@ const refundReviewCaseInclude = {
 export const createRefundReviewCase = (data, tx = prisma) =>
   tx.refundReviewCase.create({ data, include: refundReviewCaseInclude });
 
+export const upsertRefundReviewCaseBySourceEvent = (sourceWebhookEventId, create, tx = prisma) =>
+  tx.refundReviewCase.upsert({
+    where: { sourceWebhookEventId },
+    create,
+    update: {},
+    include: refundReviewCaseInclude,
+  });
+
 export const findRefundReviewCaseBySourceEvent = (sourceWebhookEventId, tx = prisma) =>
   tx.refundReviewCase.findUnique({ where: { sourceWebhookEventId } });
 
