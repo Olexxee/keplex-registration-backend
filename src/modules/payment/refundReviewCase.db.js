@@ -41,7 +41,7 @@ const refundReviewCaseInclude = {
       processingError: true,
     },
   },
-  assignedAdmin: { select: { id: true, name: true, email: true, role: true } },
+  assignedAdmin: { select: { id: true, name: true, email: true, role: true, active: true } },
   resolvedByAdmin: { select: { id: true, name: true, email: true, role: true } },
   events: {
     orderBy: { createdAt: "asc" },
