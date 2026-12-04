@@ -15,6 +15,7 @@ import certificateRouter from "./modules/certificates/certificate.routes.js";
 import siteContentRouter from "./modules/siteContent/siteContent.routes.js";
 import legalDocumentRouter from "./modules/governance/legalDocuments/legalDocument.routes.js";
 import privacyRequestRouter from "./modules/privacyRequests/privacyRequest.routes.js";
+import emailOutboxOperationsRouter from "./modules/notifications/emailOutbox.operations.routes.js";
 import { globalRateLimiter } from "./middlewares/rateLimitMiddleware.js";
 import { createCsrfProtection } from "./middlewares/csrfMiddleware.js";
 import { requestIdMiddleware } from "./middlewares/requestIdMiddleware.js";
@@ -107,6 +108,7 @@ app.use("/api/refund-review-cases", refundReviewCaseRouter);
 app.use("/api/site-content", siteContentRouter);
 app.use("/api/legal-documents", legalDocumentRouter);
 app.use("/api/privacy-requests", privacyRequestRouter);
+app.use("/api/notifications", emailOutboxOperationsRouter);
 
 app.use((_req, res) => res.status(404).json({
   success: false,

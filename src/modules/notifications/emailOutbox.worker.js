@@ -19,6 +19,29 @@ const ADVISORY_LOCK_RESOURCE = 1;
 let timer = null;
 let isPolling = false;
 let stopped = false;
+const workerHealth = {
+  enabled: false,
+  reason: "not_started",
+  startedAt: null,
+  lastPollAt: null,
+  lastJobAt: null,
+  lastFailureAt: null,
+  lastFailureName: null,
+};
+
+export const getEmailOutboxWorkerStatus = () => ({
+  enabled: workerHealth.enabled,
+  running: Boolean(timer),
+  polling: isPolling,
+  reason: workerHealth.reason,
+  startedAt: workerHealth.startedAt?.toISOString() ?? null,
+  lastPollAt: workerHealth.lastPollAt?.toISOString() ?? null,
+  lastJobAt: workerHealth.lastJobAt?.toISOString() ?? null,
+  lastFailureAt: workerHealth.lastFailureAt?.toISOString() ?? null,
+  lastFailureName: workerHealth.lastFailureName,
+  pollIntervalMs: POLL_INTERVAL_MS,
+  maxAttempts: MAX_ATTEMPTS,
+});
 
 const processOne = async () => prisma.$transaction(async (tx) => {
   const lockRows = await tx.$queryRaw`
@@ -144,6 +167,9 @@ const processOne = async () => prisma.$transaction(async (tx) => {
       }, tx);
     }
 
+    workerHealth.lastFailureAt = new Date();
+    workerHealth.lastFailureName = typeof error?.name === "string" ? error.name : "UnknownError";
+
     if (error?.permanent || job.attempts >= MAX_ATTEMPTS) {
       if (job.type === "WORKSHOP_BOOKING_ACCESS_CODE" || job.type === "SOUVENIR_NOTIFICATION" || job.type === "GUARDIAN_VERIFICATION") {
         // Never retain one-time codes or guest bearer URLs after a job is terminal.
@@ -168,13 +194,17 @@ const processOne = async () => prisma.$transaction(async (tx) => {
 const poll = async () => {
   if (isPolling || stopped) return;
   isPolling = true;
+  workerHealth.lastPollAt = new Date();
   try {
     // One job per poll. The PostgreSQL advisory lock serializes delivery even
     // when multiple app processes are connected to the same database.
-    await processOne();
+    const processed = await processOne();
+    if (processed) workerHealth.lastJobAt = new Date();
   } catch (error) {
+    workerHealth.lastFailureAt = new Date();
+    workerHealth.lastFailureName = typeof error?.name === "string" ? error.name : "UnknownError";
     console.error("[EmailOutbox] Worker poll failed", {
-      errorName: error?.name ?? "UnknownError",
+      errorName: workerHealth.lastFailureName,
       errorCode: typeof error?.code === "string" && /^[A-Za-z0-9_.-]{1,64}$/.test(error.code) ? error.code : null,
     });
   } finally {
@@ -185,14 +215,21 @@ const poll = async () => {
 export const startEmailOutboxWorker = () => {
   if (timer) return;
   if (process.env.EMAIL_OUTBOX_WORKER_ENABLED?.trim().toLowerCase() !== "true") {
+    workerHealth.enabled = false;
+    workerHealth.reason = "disabled_by_configuration";
     console.info("[EmailOutbox] Worker disabled. Set EMAIL_OUTBOX_WORKER_ENABLED=true on the delivery host.");
     return;
   }
   if (!process.env.RESEND_API_KEY || !(process.env.TRANSACTIONAL_FROM_EMAIL || process.env.CERTIFICATE_FROM_EMAIL)) {
+    workerHealth.enabled = false;
+    workerHealth.reason = "missing_provider_configuration";
     console.warn("[EmailOutbox] Worker not started: Resend credentials/sender are missing.");
     return;
   }
   stopped = false;
+  workerHealth.enabled = true;
+  workerHealth.reason = null;
+  workerHealth.startedAt = new Date();
   console.log(`[EmailOutbox] Worker started (poll interval: ${POLL_INTERVAL_MS}ms)`);
   void poll();
   timer = setInterval(() => void poll(), POLL_INTERVAL_MS);
@@ -201,6 +238,8 @@ export const startEmailOutboxWorker = () => {
 
 export const stopEmailOutboxWorker = async () => {
   stopped = true;
+  workerHealth.enabled = false;
+  workerHealth.reason = "stopped";
   if (timer) clearInterval(timer);
   timer = null;
   while (isPolling) await new Promise((resolve) => setTimeout(resolve, 50));
