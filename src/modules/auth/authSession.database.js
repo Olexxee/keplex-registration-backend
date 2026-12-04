@@ -59,6 +59,10 @@ test("refresh rotates atomically and logout invalidates already-issued access to
     });
     assert.ok(revokedSession.revokedAt);
     await assert.rejects(authenticate(refreshed.accessToken));
+
+    const secondLogin = await authService.login({ email: admin.email, password });
+    await authService.logout(secondLogin.refreshToken);
+    await assert.rejects(authenticate(secondLogin.accessToken));
   } finally {
     await prisma.adminSession.deleteMany({ where: { adminUserId: admin.id } });
     await prisma.adminUser.delete({ where: { id: admin.id } });
@@ -105,13 +109,12 @@ test("protected requests use the current database role and reject inactive admin
       data: { role: "SUPER_ADMIN" },
     });
 
-    let requestUser;
-    await authMiddleware(
-      { headers: { authorization: `Bearer ${loggedIn.accessToken}` }, cookies: {} },
-      {},
-      () => { requestUser = true; },
-    );
-    assert.equal(requestUser, true);
+    const request = {
+      headers: { authorization: `Bearer ${loggedIn.accessToken}` },
+      cookies: {},
+    };
+    await authMiddleware(request, {}, () => {});
+    assert.equal(request.user.role, "SUPER_ADMIN");
 
     await prisma.adminUser.update({
       where: { id: admin.id },
