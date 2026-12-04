@@ -19,7 +19,7 @@ These historical payment states block re-entry:
 - `SUCCESS`: previously paid; administrative review is required.
 - `REVERSED`, `PARTIALLY_REFUNDED`, `REFUNDED`: financial reconciliation and downstream review are required.
 
-The blocking response includes the existing payment reference so the student can contact the Academy. A payment may be verified through the existing public reference-verification endpoint, but an unresolved attempt must not be treated as failed based only on elapsed time or a closed registration.
+The blocking response includes the existing payment reference so the student can contact the Academy. A fully refunded attempt becomes eligible for re-entry only after every linked durable downstream review case is resolved or dismissed; a refund alone does not authorize a new checkout. A payment may be verified through the existing public reference-verification endpoint, but an unresolved attempt must not be treated as failed based only on elapsed time or a closed registration.
 
 Historical `FAILED` and `ABANDONED` attempts do not block a new attempt. The old registration and payment rows remain intact; the new checkout receives a new registration ID and a new Paystack reference.
 
