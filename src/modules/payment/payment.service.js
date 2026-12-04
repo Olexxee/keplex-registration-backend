@@ -948,3 +948,15 @@ export const verifyPayment = async (reference) => {
 
   return applyVerifiedTransaction(reference, transaction);
 };
+
+export const verifyAdminCommercePayment = async (reference) => {
+  const payment = await paymentDb.findPaymentByReference(reference);
+  if (!payment) throw new NotFoundError("Payment reference not found");
+  const isWorkshopPayment = Boolean(payment.workshopBookingId);
+  const isSouvenirPayment = Boolean(payment.souvenirOrderId);
+  if (payment.registrationId || isWorkshopPayment === isSouvenirPayment || payment.provider !== "PAYSTACK") {
+    throw new BadRequestError("Admin verification is only available for linked workshop and souvenir Paystack payments");
+  }
+  return verifyPayment(reference);
+};
+
