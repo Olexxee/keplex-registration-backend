@@ -171,6 +171,8 @@ Registration functionality includes:
 
 Registration records are treated as business records and are not automatically removed when a training program is removed from active use.
 
+Registration re-entry is supported after a previous registration is `CANCELLED` or legacy `EXPIRED`, while closed records and their payment/consent history remain intact. Only one `PENDING` or `PAID` registration may exist for a programme/email pair. A prior unresolved or settled Paystack attempt must be reconciled before another registration is created. Training does not reserve physical seats; the legacy programme capacity column is retained for compatibility but is not enforced. See [registration re-entry and payment recovery](docs/registration-reentry-and-payment-recovery.md).
+
 ---
 
 # Payments
