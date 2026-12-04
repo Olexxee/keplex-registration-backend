@@ -1,5 +1,7 @@
 import express from "express";
 import * as controller from "./payment.controller.js";
+import { authMiddleware } from "../../middlewares/authMiddleware.js";
+import { roleMiddleware } from "../../middlewares/roleMiddleware.js";
 import { handlePaystackWebhook } from "./payment.webhook.js";
 import {
   validateBody,
@@ -17,6 +19,14 @@ import {
 const paymentRouter = express.Router();
 
 paymentRouter.post("/webhook", handlePaystackWebhook);
+
+paymentRouter.post(
+  "/admin/verify/:reference",
+  authMiddleware,
+  roleMiddleware("ADMIN", "SUPER_ADMIN"),
+  validateParams(paymentReferenceSchema),
+  controller.verifyAdminCommercePayment,
+);
 
 paymentRouter.post(
   "/workshops/initialize",

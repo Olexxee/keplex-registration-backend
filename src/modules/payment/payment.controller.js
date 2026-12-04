@@ -40,3 +40,15 @@ export const verifyGuestWorkshopPayment = asyncWrapper(async (req, res) => {
     data: result,
   });
 });
+
+
+export const verifyAdminCommercePayment = asyncWrapper(async (req, res) => {
+  const result = await paymentService.verifyAdminCommercePayment(req.validated.params.reference);
+  return res.status(200).json({
+    success: true,
+    message: result.status === "SUCCESS"
+      ? "Payment verified successfully"
+      : "Payment status retrieved",
+    data: result,
+  });
+});

@@ -141,7 +141,7 @@ export const listAdminBookings = ({ status, page = 1, limit = 20 } = {}, tx = pr
     orderBy: [{ createdAt: "desc" }],
     skip: (page - 1) * limit,
     take: limit,
-    include: { offering: { select: { title: true, slug: true } }, participantTier: { select: { label: true, participantCount: true, price: true, currency: true } } },
+    include: { offering: { select: { title: true, slug: true } }, participantTier: { select: { label: true, participantCount: true, price: true, currency: true } }, payments: { orderBy: { createdAt: "desc" }, select: { id: true, reference: true, amount: true, currency: true, status: true, paidAt: true, createdAt: true } } },
   });
 export const countAdminBookings = (where = {}, tx = prisma) => tx.workshopBooking.count({ where });
 export const findBookingById = (id, tx = prisma) => tx.workshopBooking.findUnique({
