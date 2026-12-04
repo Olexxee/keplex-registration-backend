@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test, { after } from "node:test";
 import crypto from "node:crypto";
+import bcrypt from "bcryptjs";
 import { prisma } from "../../config/prisma.js";
 import * as authService from "./auth.service.js";
 import { authMiddleware } from "../../middlewares/authMiddleware.js";
@@ -17,31 +18,30 @@ test("refresh rotation rejects replay and revokes the complete session family", 
   const sessionIds = [];
 
   try {
+    const password = "AuthSessionTest!2026";
     admin = await prisma.adminUser.create({
       data: {
         name: "Auth Session Integration",
         email: `auth-session-${suffix}@example.invalid`,
-        passwordHash: "unused-in-this-test",
+        passwordHash: await bcrypt.hash(password, 4),
         role: "ADMIN",
         active: true,
       },
     });
 
-    const initialRefreshToken = crypto.randomBytes(64).toString("hex");
-    const session = await prisma.adminSession.create({
-      data: {
-        adminUserId: admin.id,
-        refreshTokenHash: hashRefreshToken(initialRefreshToken),
-        expiresAt: new Date(Date.now() + 60 * 60 * 1000),
-      },
+    const login = await authService.login({ email: admin.email, password });
+    const initialRefreshToken = login.refreshToken;
+    const session = await prisma.adminSession.findUnique({
+      where: { refreshTokenHash: hashRefreshToken(initialRefreshToken) },
     });
+    assert.ok(session);
     sessionIds.push(session.id);
-    await prisma.adminRefreshToken.create({
-      data: {
-        adminSessionId: session.id,
-        tokenHash: hashRefreshToken(initialRefreshToken),
-      },
+
+    const tokenHistory = await prisma.adminRefreshToken.findUnique({
+      where: { tokenHash: hashRefreshToken(initialRefreshToken) },
     });
+    assert.ok(tokenHistory);
+    assert.equal(tokenHistory.adminSessionId, session.id);
 
     const rotated = await authService.refresh(initialRefreshToken);
     assert.ok(rotated.refreshToken);
