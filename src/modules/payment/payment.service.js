@@ -398,7 +398,8 @@ const applyVerifiedTransaction = async (reference, transaction) => {
     // Refund-derived states are terminal for automatic payment verification.
     // In particular, a later transaction "success" response must not erase a
     // recorded refund or rerun settlement side effects.
-    if (["PARTIALLY_REFUNDED", "REFUNDED"].includes(payment.status)) {
+    if (["PARTIALLY_REFUNDED", "REFUNDED"].includes(payment.status)
+      || (payment.status === "REVERSED" && !refundSettlementStatus)) {
       return {
         reference: payment.reference,
         status: payment.status,
@@ -462,7 +463,7 @@ const applyVerifiedTransaction = async (reference, transaction) => {
     let workshopBookingStatus = payment.workshopBooking?.status ?? null;
     let workshopPaymentNeedsReview = false;
 
-    if (payment.registrationId && (status === "SUCCESS" || status === "REVERSED")) {
+    if (payment.registrationId && status === "SUCCESS") {
       const settlementAction = getRegistrationSettlementAction({
         registrationStatus,
         paymentStatus: status,
@@ -507,6 +508,12 @@ const applyVerifiedTransaction = async (reference, transaction) => {
       }
     }
 
+    if (payment.registrationId && status === "REVERSED") {
+      // A transaction-level reversal may represent a refund, dispute, or other
+      // provider action. It is not an instruction to reopen enrolment.
+      registrationNeedsReview = true;
+    }
+
     if (payment.souvenirOrderId && status === "SUCCESS") {
       const updatedOrder = await tx.souvenirOrder.update({ where: { id: payment.souvenirOrderId }, data: { status: "PAID" } });
       souvenirOrderStatus = updatedOrder.status;
@@ -523,29 +530,6 @@ const applyVerifiedTransaction = async (reference, transaction) => {
             quantity: updatedOrder.quantity,
             totalPrice: updatedOrder.totalPriceSnapshot.toString(),
             currency: updatedOrder.currency,
-          },
-        }],
-        skipDuplicates: true,
-      });
-    } else if (payment.souvenirOrderId && status === "REVERSED") {
-      const updatedOrder = await tx.souvenirOrder.update({ where: { id: payment.souvenirOrderId }, data: { status: "AWAITING_PAYMENT" } });
-      souvenirOrderStatus = updatedOrder.status;
-      await tx.emailOutbox.createMany({
-        data: [{
-          type: "SOUVENIR_NOTIFICATION",
-          dedupeKey: `souvenir-order-payment-reversed:${payment.id}`,
-          payload: {
-            notificationType: "ORDER_STATUS_UPDATED",
-            name: updatedOrder.customerName,
-            email: updatedOrder.customerEmail,
-            publicReference: updatedOrder.publicReference,
-            productName: updatedOrder.productNameSnapshot,
-            quantity: updatedOrder.quantity,
-            totalPrice: updatedOrder.totalPriceSnapshot.toString(),
-            currency: updatedOrder.currency,
-            previousStatus: "PAID",
-            newStatus: "AWAITING_PAYMENT",
-            customerMessage: "The payment was reversed. Please contact KPX Academy before making another payment.",
           },
         }],
         skipDuplicates: true,
@@ -604,31 +588,9 @@ const applyVerifiedTransaction = async (reference, transaction) => {
         workshopPaymentNeedsReview = true;
       }
     } else if (payment.workshopBookingId && status === "REVERSED") {
-      if (payment.workshopBooking?.status === "CONFIRMED") {
-        const transitioned = await tx.workshopBooking.updateMany({
-          where: { id: payment.workshopBookingId, status: "CONFIRMED" },
-          data: { status: "ACCEPTED" },
-        });
-        if (transitioned.count === 1) {
-          const booking = await tx.workshopBooking.findUnique({ where: { id: payment.workshopBookingId } });
-          await tx.workshopBookingHistory.create({
-            data: {
-              bookingId: payment.workshopBookingId,
-              action: "STATUS_CHANGED",
-              previousStatus: "CONFIRMED",
-              newStatus: "ACCEPTED",
-              previousEventDate: booking.eventDate,
-              newEventDate: booking.eventDate,
-              customerMessage: "The payment was reversed. Contact KPX Academy before making another payment.",
-            },
-          });
-          workshopBookingStatus = "ACCEPTED";
-        } else {
-          workshopPaymentNeedsReview = true;
-        }
-      } else {
-        workshopPaymentNeedsReview = true;
-      }
+      // Preserve the operational booking. A reversal requires an operator to
+      // reconcile the provider event against work already delivered or booked.
+      workshopPaymentNeedsReview = true;
     }
 
     return {
