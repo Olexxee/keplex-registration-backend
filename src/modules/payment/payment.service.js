@@ -194,7 +194,7 @@ export const initializeWorkshopPayment = async ({ reference, token }) => {
       currency: booking.currency,
       reference: payment.reference,
       callback_url: process.env.FRONTEND_URL
-        ? `${process.env.FRONTEND_URL.replace(/\/+$/, "")}/workshops/access/${encodeURIComponent(reference)}/${token}?payment_reference=${encodeURIComponent(payment.reference)}`
+        ? `${process.env.FRONTEND_URL.replace(/\/+$/, "")}/workshops/confirmation/${encodeURIComponent(reference)}/${token}?payment_reference=${encodeURIComponent(payment.reference)}`
         : process.env.PAYSTACK_CALLBACK_URL,
       metadata: {
         paymentId: payment.id,
