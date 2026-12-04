@@ -142,21 +142,7 @@ test("processed partial and full refunds update only payment financial state and
     if (originalSecret === undefined) delete process.env.PAYSTACK_SECRET_KEY;
     else process.env.PAYSTACK_SECRET_KEY = originalSecret;
 
-    if (payment) {
-      const reviewCases = await prisma.refundReviewCase.findMany({
-        where: { paymentId: payment.id },
-        select: { id: true },
-      });
-      const caseIds = reviewCases.map((item) => item.id);
-      if (caseIds.length) {
-        await prisma.refundReviewCaseEvent.deleteMany({ where: { caseId: { in: caseIds } } });
-        await prisma.refundReviewCase.deleteMany({ where: { id: { in: caseIds } } });
-      }
-      await prisma.paystackWebhookEvent.deleteMany({ where: { payloadHash: { in: payloadHashes } } });
-      await prisma.paymentRefund.deleteMany({ where: { paymentId: payment.id } });
-      await prisma.payment.delete({ where: { id: payment.id } });
-    }
-    if (registration) await prisma.registration.delete({ where: { id: registration.id } });
-    if (program) await prisma.trainingProgram.delete({ where: { id: program.id } });
+    // Keep fixtures in the isolated migration-test database: refund review
+    // timeline evidence is intentionally append-only and cannot be deleted.
   }
 });
