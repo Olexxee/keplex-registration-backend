@@ -13,6 +13,7 @@ const router = express.Router();
 const admin = [authMiddleware, roleMiddleware("ADMIN", "SUPER_ADMIN")];
 
 router.get("/admin", ...admin, validateQuery(listRefundReviewCasesQuerySchema), controller.listAdminRefundReviewCases);
+router.get("/admin/assignees", ...admin, controller.listActiveRefundReviewAssignees);
 router.get("/admin/:id", ...admin, validateParams(refundReviewCaseIdSchema), controller.getAdminRefundReviewCase);
 router.patch("/admin/:id", ...admin, validateParams(refundReviewCaseIdSchema), validateBody(updateRefundReviewCaseSchema), controller.updateAdminRefundReviewCase);
 

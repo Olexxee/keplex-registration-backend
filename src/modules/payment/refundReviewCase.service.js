@@ -79,6 +79,8 @@ export const listAdminRefundReviewCases = async ({
   };
 };
 
+export const listActiveRefundReviewAssignees = async () => db.listActiveRefundReviewAssignees();
+
 export const getAdminRefundReviewCase = async (id) => {
   const reviewCase = await db.findRefundReviewCaseById(id);
   if (!reviewCase) throw new NotFoundError("Refund review case not found");
@@ -102,21 +104,27 @@ export const updateAdminRefundReviewCase = async (id, data, actor) => prisma.$tr
   const assignedAdminId = data.assignedAdminId !== undefined
     ? data.assignedAdminId
     : existing.assignedAdminId;
-  if (assignedAdminId) {
-    const assignee = await tx.adminUser.findUnique({
+  const assignmentChanged = data.assignedAdminId !== undefined
+    && data.assignedAdminId !== existing.assignedAdminId;
+  const assignee = assignedAdminId
+    ? await tx.adminUser.findUnique({
       where: { id: assignedAdminId },
       select: { id: true, active: true },
-    });
-    if (!assignee?.active) throw new BadRequestError("The selected admin assignee is not active");
+    })
+    : null;
+
+  // An unchanged inactive assignee must not block closing an existing case.
+  // New assignments and cases remaining IN_REVIEW always require an active admin.
+  if (assignmentChanged && assignedAdminId && !assignee?.active) {
+    throw new BadRequestError("The selected admin assignee is not active");
+  }
+  if (nextStatus === "IN_REVIEW" && (!assignedAdminId || !assignee?.active)) {
+    throw new BadRequestError("Assign an active admin before keeping a case in review");
   }
 
   if (["RESOLVED", "DISMISSED"].includes(nextStatus) && !(data.resolution ?? existing.resolution)) {
     throw new BadRequestError("A resolution note is required to resolve or dismiss a refund review case");
   }
-  if (nextStatus === "IN_REVIEW" && !assignedAdminId) {
-    throw new BadRequestError("Assign an active admin before moving a case into review");
-  }
-
   const updated = await db.updateRefundReviewCase(id, {
     ...(data.status ? { status: data.status } : {}),
     ...(data.assignedAdminId !== undefined ? { assignedAdminId: data.assignedAdminId } : {}),

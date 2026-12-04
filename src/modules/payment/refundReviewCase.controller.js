@@ -27,3 +27,8 @@ export const updateAdminRefundReviewCase = asyncWrapper(async (req, res) => {
     data: result,
   });
 });
+
+export const listActiveRefundReviewAssignees = asyncWrapper(async (_req, res) => {
+  const result = await service.listActiveRefundReviewAssignees();
+  return res.status(200).json({ success: true, data: result });
+});

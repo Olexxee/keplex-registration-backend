@@ -41,7 +41,7 @@ const refundReviewCaseInclude = {
       processingError: true,
     },
   },
-  assignedAdmin: { select: { id: true, name: true, email: true, role: true } },
+  assignedAdmin: { select: { id: true, name: true, email: true, role: true, active: true } },
   resolvedByAdmin: { select: { id: true, name: true, email: true, role: true } },
   events: {
     orderBy: { createdAt: "asc" },
@@ -96,3 +96,10 @@ export const createRefundReviewCaseEventIfMissing = (data, tx = prisma) =>
 
 export const lockRefundReviewCase = (id, tx = prisma) =>
   tx.$queryRaw`SELECT "id" FROM "RefundReviewCase" WHERE "id" = ${id} FOR UPDATE`;
+
+export const listActiveRefundReviewAssignees = (tx = prisma) =>
+  tx.adminUser.findMany({
+    where: { active: true, role: { in: ["ADMIN", "SUPER_ADMIN"] } },
+    select: { id: true, name: true, role: true },
+    orderBy: [{ name: "asc" }, { id: "asc" }],
+  });
