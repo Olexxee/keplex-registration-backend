@@ -10,6 +10,7 @@ import {
   isDefinitivePaystackInitializationRejection,
 } from "./paymentInitializationRecovery.js";
 import * as souvenirDb from "../souvenirs/souvenir.db.js";
+import * as workshopDb from "../workshops/workshop.db.js";
 import * as emailOutboxService from "../notifications/emailOutbox.service.js";
 import {
   initializePaystackTransaction,
@@ -194,7 +195,7 @@ export const initializeWorkshopPayment = async ({ reference, token }) => {
       currency: booking.currency,
       reference: payment.reference,
       callback_url: process.env.FRONTEND_URL
-        ? `${process.env.FRONTEND_URL.replace(/\/+$/, "")}/workshops/access/${encodeURIComponent(reference)}/${token}?payment_reference=${encodeURIComponent(payment.reference)}`
+        ? `${process.env.FRONTEND_URL.replace(/\/+$/, "")}/workshops/confirmation/${encodeURIComponent(reference)}/${token}?payment_reference=${encodeURIComponent(payment.reference)}`
         : process.env.PAYSTACK_CALLBACK_URL,
       metadata: {
         paymentId: payment.id,
@@ -649,6 +650,21 @@ export const verifyRefund = async (reference, refundAmountInMinorUnits) => {
   }
 
   return verifyPayment(reference);
+};
+
+export const verifyGuestWorkshopPayment = async ({ bookingReference, token, paymentReference }) => {
+  const tokenHash = crypto.createHash("sha256").update(token).digest("hex");
+  const booking = await workshopDb.findGuestBookingByCredentials(bookingReference, tokenHash);
+
+  // Do not reveal whether a payment reference belongs to a different booking.
+  if (!booking) throw new NotFoundError("Workshop booking or payment reference not found");
+
+  const payment = await paymentDb.findPaymentByReference(paymentReference);
+  if (!payment || payment.workshopBookingId !== booking.id) {
+    throw new NotFoundError("Workshop booking or payment reference not found");
+  }
+
+  return verifyPayment(paymentReference);
 };
 
 export const verifyPayment = async (reference) => {

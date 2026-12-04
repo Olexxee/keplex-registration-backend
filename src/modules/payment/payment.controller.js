@@ -31,3 +31,12 @@ export const verifyPayment = asyncWrapper(async (req, res) => {
     data: result,
   });
 });
+
+export const verifyGuestWorkshopPayment = asyncWrapper(async (req, res) => {
+  const result = await paymentService.verifyGuestWorkshopPayment(req.validated.body);
+  return res.status(200).json({
+    success: true,
+    message: result.status === "SUCCESS" ? "Workshop payment verified successfully" : "Workshop payment status retrieved",
+    data: result,
+  });
+});

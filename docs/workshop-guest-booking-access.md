@@ -39,3 +39,21 @@ Do not apply this migration manually with ad hoc SQL. The repository owner appli
 ## Verification
 
 Run `npm test`. Workshop validation tests cover the reference format, normalization, challenge-token length, and six-digit code format.
+
+
+## Payment confirmation return
+
+Workshop checkout returns to the dedicated frontend route:
+
+`/workshops/confirmation/:reference/:token?payment_reference=:paymentReference`
+
+The confirmation page must not use the generic public payment-verification endpoint. It calls `POST /api/payments/workshops/verify` with the booking reference, private guest token, and Paystack payment reference.
+
+The backend:
+- Resolves the booking using the stored access-token hash or an unexpired, unrevoked guest session.
+- Loads the payment by its provider-facing reference.
+- Requires the payment's `workshopBookingId` to match the authenticated booking ID.
+- Returns the same not-found response for an invalid guest credential or a payment reference belonging to another booking.
+- Only then performs the normal server-side Paystack verification and settlement flow.
+
+A successful browser redirect is not proof of payment. The UI may display a confirmed state only when the booking API reports the booking as confirmed.

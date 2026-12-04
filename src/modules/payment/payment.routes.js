@@ -9,6 +9,7 @@ import {
   initializePaymentSchema,
   paymentReferenceSchema,
   initializeWorkshopPaymentSchema,
+  verifyGuestWorkshopPaymentSchema,
 } from "./payment.validation.js";
 
 
@@ -21,6 +22,12 @@ paymentRouter.post(
   "/workshops/initialize",
   validateBody(initializeWorkshopPaymentSchema),
   controller.initializeWorkshopPayment,
+);
+
+paymentRouter.post(
+  "/workshops/verify",
+  validateBody(verifyGuestWorkshopPaymentSchema),
+  controller.verifyGuestWorkshopPayment,
 );
 
 paymentRouter.post(
