@@ -16,6 +16,7 @@ import siteContentRouter from "./modules/siteContent/siteContent.routes.js";
 import legalDocumentRouter from "./modules/governance/legalDocuments/legalDocument.routes.js";
 import privacyRequestRouter from "./modules/privacyRequests/privacyRequest.routes.js";
 import { globalRateLimiter } from "./middlewares/rateLimitMiddleware.js";
+import { createCsrfProtection } from "./middlewares/csrfMiddleware.js";
 import { errorMiddleware } from "./middlewares/errorMiddleware.js";
 import { ForbiddenError } from "./classes/errorClasses.js";
 
@@ -33,7 +34,7 @@ app.use(
   }),
 );
 
-// CORS
+// CORS and cookie-authenticated request origin enforcement.
 
 const configuredFrontendOrigins = (process.env.FRONTEND_URL ?? "")
   .split(",")
@@ -80,6 +81,10 @@ app.use(
 );
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
+
+// CORS alone does not prevent a browser from sending a simple cross-origin
+// request. Cookie-authenticated state changes must carry an approved Origin.
+app.use(createCsrfProtection(allowedOrigins));
 
 // HEALTH CHECK
 
