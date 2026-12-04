@@ -4,6 +4,7 @@ import { BadRequestError, ConflictError, NotFoundError } from "../../classes/err
 import * as paymentDb from "./payment.db.js";
 import * as registrationService from "../registration/registration.service.js";
 import { getRegistrationSettlementAction } from "./paymentRegistrationSettlement.js";
+import { getPaymentRefundSettlementStatus } from "./paymentRefundSettlement.js";
 import {
   getInitializationRecoveryState,
   getInitializationUncertainMessage,
@@ -156,8 +157,8 @@ export const initializeWorkshopPayment = async ({ reference, token }) => {
   }
 
   const latestPayment = await paymentDb.findLatestWorkshopPayment(booking.id);
-  if (latestPayment?.status === "SUCCESS") {
-    throw new ConflictError("This workshop proposal has already been paid");
+  if (["SUCCESS", "PARTIALLY_REFUNDED", "REFUNDED"].includes(latestPayment?.status)) {
+    throw new ConflictError("This workshop proposal already has a settled payment. Contact the academy for review");
   }
 
   const pendingPayment = await paymentDb.findPendingWorkshopPayment(booking.id);
@@ -382,13 +383,40 @@ const applyVerifiedTransaction = async (reference, transaction) => {
       throw new BadRequestError("The verified payment currency does not match");
     }
 
-    const status = getPaymentStatus(transaction.status);
+    const processedRefunds = await tx.paymentRefund.aggregate({
+      where: { paymentId: payment.id, status: "PROCESSED" },
+      _sum: { amount: true },
+    });
+    const processedRefundAmountMinor = Math.round(Number(processedRefunds._sum.amount ?? 0) * 100);
+    const refundSettlementStatus = getPaymentRefundSettlementStatus({
+      originalAmountMinor: expectedAmount,
+      processedRefundAmountMinor,
+    });
+    const providerStatus = getPaymentStatus(transaction.status);
+    const status = refundSettlementStatus ?? providerStatus;
+
+    // Refund-derived states are terminal for automatic payment verification.
+    // In particular, a later transaction "success" response must not erase a
+    // recorded refund or rerun settlement side effects.
+    if (["PARTIALLY_REFUNDED", "REFUNDED"].includes(payment.status)) {
+      return {
+        reference: payment.reference,
+        status: payment.status,
+        registrationStatus: payment.registration?.status ?? null,
+        registrationNeedsReview: false,
+        souvenirOrderStatus: payment.souvenirOrder?.status ?? null,
+        workshopBookingStatus: payment.workshopBooking?.status ?? null,
+        workshopPaymentNeedsReview: false,
+        alreadyProcessed: true,
+        refundSettlement: true,
+      };
+    }
 
     /*
-     * Never downgrade an already successful payment,
-     * except when Paystack explicitly reports it reversed.
+     * Never downgrade an already successful payment unless Paystack reports a
+     * reversal or the authoritative refund ledger establishes a refund state.
      */
-    if (payment.status === "SUCCESS" && status !== "REVERSED") {
+    if (payment.status === "SUCCESS" && !["REVERSED", "PARTIALLY_REFUNDED", "REFUNDED"].includes(status)) {
       return {
         reference: payment.reference,
         status: payment.status,
@@ -769,6 +797,8 @@ export const processPaystackRefundWebhook = async ({ eventType, data, payloadHas
       // two distinct processed-refund webhooks can both read the same aggregate
       // and concurrently approve a cumulative total above the original charge.
       await paymentDb.lockPaymentRefundAggregate(payment.id, tx);
+      const lockedPayment = await paymentDb.findPaymentByReference(transactionReference, tx);
+      if (!lockedPayment) throw new NotFoundError("Payment reference not found");
 
       const existingRefund = await paymentDb.findPaymentRefundByReference(refundReference, tx);
       const otherProcessed = await tx.paymentRefund.aggregate({
@@ -819,20 +849,69 @@ export const processPaystackRefundWebhook = async ({ eventType, data, payloadHas
         }
       }
 
-      await paymentDb.upsertPaymentRefundByReference(
+      const savedRefund = await paymentDb.upsertPaymentRefundByReference(
         refundReference,
         refundData,
         refundData,
         tx,
       );
       await paymentDb.updatePaystackWebhookEvent(webhookEvent.id, {
-        paymentId: payment.id,
+        paymentId: lockedPayment.id,
         refundReference,
         refundStatus: normalizedStatus,
-        refundId: (await paymentDb.findPaymentRefundByReference(refundReference, tx)).id,
+        refundId: savedRefund.id,
         processedAt: new Date(),
         processingError: null,
       }, tx);
+
+      const processedTotalMinor = processedBeforeMinor
+        + (normalizedStatus === "PROCESSED" ? refundAmountMinor : 0);
+      const aggregatePaymentStatus = getPaymentRefundSettlementStatus({
+        originalAmountMinor,
+        processedRefundAmountMinor: processedTotalMinor,
+      });
+      const refundBecameProcessed = normalizedStatus === "PROCESSED"
+        && existingRefund?.status !== "PROCESSED";
+
+      if (aggregatePaymentStatus
+        && ["SUCCESS", "REVERSED", "PARTIALLY_REFUNDED", "REFUNDED"].includes(lockedPayment.status)) {
+        const nextPaymentStatus = lockedPayment.status === "REFUNDED"
+          ? "REFUNDED"
+          : aggregatePaymentStatus;
+        if (nextPaymentStatus !== lockedPayment.status) {
+          await paymentDb.updatePayment(lockedPayment.id, { status: nextPaymentStatus }, tx);
+        }
+      }
+
+      if (refundBecameProcessed && aggregatePaymentStatus) {
+        const isFullyRefunded = aggregatePaymentStatus === "REFUNDED";
+        await refundReviewCaseService.openSystemRefundReviewCase({
+          sourceWebhookEventId: webhookEvent.id,
+          paymentId: lockedPayment.id,
+          refundId: savedRefund.id,
+          reasonCode: isFullyRefunded
+            ? "FULL_REFUND_DOWNSTREAM_REVIEW"
+            : "PARTIAL_REFUND_DOWNSTREAM_REVIEW",
+          summary: isFullyRefunded
+            ? "The original payment has been fully refunded; downstream fulfilment requires an operator decision"
+            : "A partial refund has been processed; downstream fulfilment requires an operator decision",
+          details: {
+            paymentReference: lockedPayment.reference,
+            originalAmount: toMajorUnitsString(originalAmountMinor),
+            processedRefundAmount: toMajorUnitsString(processedTotalMinor),
+            currency: lockedPayment.currency,
+            paymentStatusBeforeRefund: lockedPayment.status,
+            paymentStatusAfterRefund: aggregatePaymentStatus,
+            registrationId: lockedPayment.registrationId,
+            registrationStatus: lockedPayment.registration?.status ?? null,
+            workshopBookingId: lockedPayment.workshopBookingId,
+            workshopBookingStatus: lockedPayment.workshopBooking?.status ?? null,
+            souvenirOrderId: lockedPayment.souvenirOrderId,
+            souvenirOrderStatus: lockedPayment.souvenirOrder?.status ?? null,
+            automaticFulfilmentMutation: false,
+          },
+        }, tx);
+      }
     });
 
     return { received: true, reconciled: true, refundStatus: normalizedStatus };
