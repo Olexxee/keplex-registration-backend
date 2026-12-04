@@ -111,3 +111,28 @@ export const findPendingRegistrationPayment = (registrationId, tx = prisma) =>
     where: { registrationId, status: "PENDING" },
     orderBy: { createdAt: "desc" },
   });
+
+
+export const findPaystackWebhookEventByHash = (payloadHash, tx = prisma) =>
+  tx.paystackWebhookEvent.findUnique({ where: { payloadHash } });
+
+export const createPaystackWebhookEvent = (data, tx = prisma) =>
+  tx.paystackWebhookEvent.create({ data });
+
+export const updatePaystackWebhookEvent = (id, data, tx = prisma) =>
+  tx.paystackWebhookEvent.update({ where: { id }, data });
+
+export const findPaymentRefundByReference = (reference, tx = prisma) =>
+  tx.paymentRefund.findUnique({ where: { reference } });
+
+export const upsertPaymentRefundByReference = (reference, create, update, tx = prisma) =>
+  tx.paymentRefund.upsert({
+    where: { reference },
+    create,
+    update,
+  });
+
+
+// Serialize refund aggregate reads/writes for a payment inside the caller's transaction.
+export const lockPaymentRefundAggregate = (paymentId, tx = prisma) =>
+  tx.$queryRaw`SELECT "id" FROM "Payment" WHERE "id" = ${paymentId} FOR UPDATE`;

@@ -12,45 +12,44 @@ test("charge.success resolves the original transaction reference", () => {
   );
 });
 
-test("refund.processed resolves the original reference and minor-unit amount", () => {
-  assert.deepEqual(
-    getPaystackWebhookPayment({
-      event: "refund.processed",
-      data: {
-        transaction_reference: "KPX-TRN-456",
-        amount: "150000",
-      },
-    }),
-    { type: "REFUND", reference: "KPX-TRN-456", amount: 150000 },
-  );
-});
+test("all documented refund lifecycle events are recognized", () => {
+  const events = [
+    ["refund.pending", "pending"],
+    ["refund.processing", "processing"],
+    ["refund.needs-attention", "needs-attention"],
+    ["refund.failed", "failed"],
+    ["refund.processed", "processed"],
+  ];
 
-test("refund events without a valid amount or original reference are ignored", () => {
-  for (const data of [
-    { transaction_reference: "KPX-TRN-789" },
-    { transaction_reference: "KPX-TRN-789", amount: "0" },
-    { transaction_reference: "KPX-TRN-789", amount: "1.5" },
-    { transaction_reference: 123, amount: "10000" },
-  ]) {
-    assert.equal(
-      getPaystackWebhookPayment({ event: "refund.processed", data }),
-      null,
+  for (const [eventType] of events) {
+    assert.deepEqual(
+      getPaystackWebhookPayment({
+        event: eventType,
+        data: {
+          transaction_reference: "KPX-TRN-456",
+          refund_reference: "refund-456",
+        },
+      }),
+      {
+        type: "REFUND",
+        eventType,
+        reference: "KPX-TRN-456",
+        refundReference: "refund-456",
+      },
     );
   }
 });
 
-test("non-final refund events do not trigger payment reconciliation", () => {
+test("refund events without a transaction reference are ignored", () => {
   for (const event of [
     "refund.pending",
     "refund.processing",
     "refund.needs-attention",
     "refund.failed",
+    "refund.processed",
   ]) {
     assert.equal(
-      getPaystackWebhookPayment({
-        event,
-        data: { transaction_reference: "KPX-TRN-789", amount: "10000" },
-      }),
+      getPaystackWebhookPayment({ event, data: { refund_reference: "refund-1" } }),
       null,
     );
   }

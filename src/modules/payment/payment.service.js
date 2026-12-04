@@ -15,6 +15,7 @@ import * as emailOutboxService from "../notifications/emailOutbox.service.js";
 import {
   initializePaystackTransaction,
   verifyPaystackTransaction,
+  fetchPaystackRefundByReference,
 } from "./paystack.service.js";
 
 
@@ -614,42 +615,222 @@ const applyVerifiedTransaction = async (reference, transaction) => {
   });
 };
 
-export const verifyRefund = async (reference, refundAmountInMinorUnits) => {
-  const existing = await paymentDb.findPaymentByReference(reference);
+const REFUND_STATUS_MAP = {
+  pending: "PENDING",
+  processing: "PROCESSING",
+  "needs-attention": "NEEDS_ATTENTION",
+  failed: "FAILED",
+  processed: "PROCESSED",
+};
 
-  if (!existing) {
-    throw new NotFoundError("Payment reference not found");
+const toMajorUnitsString = (minorUnits) => (minorUnits / 100).toFixed(2);
+
+export const processPaystackRefundWebhook = async ({ eventType, data, payloadHash }) => {
+  const transactionReference = typeof data?.transaction_reference === "string"
+    ? data.transaction_reference.trim()
+    : "";
+  const refundReference = typeof data?.refund_reference === "string" && data.refund_reference.trim()
+    ? data.refund_reference.trim()
+    : null;
+  const eventStatus = REFUND_STATUS_MAP[data?.status] ?? null;
+  const eventAmount = Number(data?.amount);
+  const eventAmountValid = Number.isSafeInteger(eventAmount) && eventAmount > 0;
+  const currency = typeof data?.currency === "string" ? data.currency : null;
+  const domain = typeof data?.domain === "string" ? data.domain : null;
+
+  let webhookEvent = await paymentDb.findPaystackWebhookEventByHash(payloadHash);
+  if (webhookEvent?.processedAt) {
+    return { received: true, duplicate: true };
   }
 
-  const refundAmount = Number(refundAmountInMinorUnits);
-
-  if (!Number.isSafeInteger(refundAmount) || refundAmount <= 0) {
-    throw new BadRequestError("The verified refund amount is invalid");
+  if (!webhookEvent) {
+    let payment = transactionReference
+      ? await paymentDb.findPaymentByReference(transactionReference)
+      : null;
+    webhookEvent = await paymentDb.createPaystackWebhookEvent({
+      payloadHash,
+      eventType,
+      transactionReference: transactionReference || null,
+      refundReference,
+      refundStatus: eventStatus,
+      amount: eventAmountValid ? toMajorUnitsString(eventAmount) : null,
+      currency,
+      domain,
+      paymentId: payment?.id ?? null,
+    });
   }
 
-  const originalAmount = toMinorUnits(existing.amount);
+  try {
+    if (!transactionReference) {
+      await paymentDb.updatePaystackWebhookEvent(webhookEvent.id, {
+        processedAt: new Date(),
+        processingError: "Missing transaction_reference; requires manual reconciliation",
+      });
+      return { received: true, reviewRequired: true };
+    }
 
-  if (refundAmount !== originalAmount) {
-    // The current Payment model only represents whole-payment status. Do not
-    // mark a payment REVERSED for a partial refund. Keep the financial record
-    // intact and require a separately designed partial-refund reconciliation.
-    console.warn("[Payment] Partial refund requires manual reconciliation.", {
-      paymentId: existing.id,
-      reference: existing.reference,
-      refundAmount,
-      originalAmount,
-      currency: existing.currency,
+    const payment = await paymentDb.findPaymentByReference(transactionReference);
+    if (!payment) {
+      await paymentDb.updatePaystackWebhookEvent(webhookEvent.id, {
+        processedAt: new Date(),
+        processingError: "No local payment matches transaction_reference",
+      });
+      return { received: true, reviewRequired: true };
+    }
+
+    // Early lifecycle notifications may not contain refund_reference. Preserve
+    // the signed event and flag it; do not invent a refund identity.
+    if (!refundReference) {
+      await paymentDb.updatePaystackWebhookEvent(webhookEvent.id, {
+        processedAt: new Date(),
+        paymentId: payment.id,
+        processingError: "Paystack event has no refund_reference; requires manual reconciliation",
+      });
+      return { received: true, reviewRequired: true };
+    }
+
+    const refund = await fetchPaystackRefundByReference(refundReference);
+    if (!refund) {
+      throw new ConflictError("Paystack has not returned the referenced refund resource yet");
+    }
+
+    const normalizedStatus = REFUND_STATUS_MAP[refund.status];
+    const refundAmountMinor = Number(refund.amount);
+    const refundCurrency = refund.currency;
+    if (!normalizedStatus || !Number.isSafeInteger(refundAmountMinor) || refundAmountMinor <= 0) {
+      throw new BadRequestError("Paystack returned an invalid refund resource");
+    }
+    if (refund.reference !== refundReference) {
+      throw new BadRequestError("Paystack refund reference does not match the webhook");
+    }
+    if (refundCurrency !== payment.currency || (currency && currency !== payment.currency)) {
+      throw new ConflictError("Refund currency does not match the original payment");
+    }
+    if (eventAmountValid && eventAmount !== refundAmountMinor) {
+      throw new ConflictError("Webhook refund amount does not match Paystack's refund resource");
+    }
+    if (refund.transaction_reference && refund.transaction_reference !== payment.reference) {
+      throw new ConflictError("Paystack refund belongs to a different transaction");
+    }
+    if (refund.transaction != null && payment.providerReference != null
+      && String(refund.transaction) !== String(payment.providerReference)) {
+      throw new ConflictError("Paystack refund transaction ID does not match the original payment");
+    }
+
+    const originalAmountMinor = toMinorUnits(payment.amount);
+    if (refundAmountMinor > originalAmountMinor) {
+      throw new ConflictError("Refund amount exceeds the original payment; manual review required");
+    }
+
+    const providerRefundId = refund.id != null ? String(refund.id) : null;
+    const safeSnapshot = {
+      id: providerRefundId,
+      reference: refund.reference,
+      status: normalizedStatus,
+      amount: refundAmountMinor,
+      currency: refundCurrency,
+      deducted_amount: refund.deducted_amount != null && Number.isSafeInteger(Number(refund.deducted_amount))
+        ? Number(refund.deducted_amount)
+        : null,
+      fully_deducted: typeof refund.fully_deducted === "boolean"
+        ? refund.fully_deducted
+        : refund.fully_deducted === 1 ? true
+          : refund.fully_deducted === 0 ? false : null,
+      refunded_at: refund.refunded_at ?? null,
+      expected_at: refund.expected_at ?? null,
+      domain: refund.domain ?? domain,
+    };
+
+    await prisma.$transaction(async (tx) => {
+      // Serialize refund aggregation per parent payment. Without this row lock,
+      // two distinct processed-refund webhooks can both read the same aggregate
+      // and concurrently approve a cumulative total above the original charge.
+      await paymentDb.lockPaymentRefundAggregate(payment.id, tx);
+
+      const existingRefund = await paymentDb.findPaymentRefundByReference(refundReference, tx);
+      const otherProcessed = await tx.paymentRefund.aggregate({
+        where: {
+          paymentId: payment.id,
+          status: "PROCESSED",
+          reference: { not: refundReference },
+        },
+        _sum: { amount: true },
+      });
+      const processedBeforeMinor = Math.round(Number(otherProcessed._sum.amount ?? 0) * 100);
+      if (normalizedStatus === "PROCESSED" && processedBeforeMinor + refundAmountMinor > originalAmountMinor) {
+        throw new ConflictError("Cumulative processed refunds exceed the original payment");
+      }
+
+      const refundData = {
+        paymentId: payment.id,
+        providerRefundId,
+        reference: refundReference,
+        amount: toMajorUnitsString(refundAmountMinor),
+        currency: refundCurrency,
+        status: normalizedStatus,
+        deductedAmount: safeSnapshot.deducted_amount == null
+          ? null
+          : toMajorUnitsString(safeSnapshot.deducted_amount),
+        fullyDeducted: safeSnapshot.fully_deducted,
+        refundedAt: safeSnapshot.refunded_at ? new Date(safeSnapshot.refunded_at) : null,
+        expectedAt: safeSnapshot.expected_at ? new Date(safeSnapshot.expected_at) : null,
+        providerSnapshot: safeSnapshot,
+        lastSyncedAt: new Date(),
+      };
+
+      if (existingRefund && existingRefund.paymentId !== payment.id) {
+        throw new ConflictError("Refund reference is already linked to another payment");
+      }
+      if (existingRefund) {
+        if (toMinorUnits(existingRefund.amount) !== refundAmountMinor
+          || existingRefund.currency !== refundCurrency) {
+          throw new ConflictError("Refund amount or currency changed for an existing provider refund");
+        }
+        if (existingRefund.providerRefundId && providerRefundId
+          && existingRefund.providerRefundId !== providerRefundId) {
+          throw new ConflictError("Provider refund ID changed for an existing refund reference");
+        }
+        if (["PROCESSED", "FAILED"].includes(existingRefund.status)
+          && existingRefund.status !== normalizedStatus) {
+          throw new ConflictError("Paystack returned a conflicting state for a terminal refund");
+        }
+      }
+
+      await paymentDb.upsertPaymentRefundByReference(
+        refundReference,
+        refundData,
+        refundData,
+        tx,
+      );
+      await paymentDb.updatePaystackWebhookEvent(webhookEvent.id, {
+        paymentId: payment.id,
+        refundReference,
+        refundStatus: normalizedStatus,
+        refundId: (await paymentDb.findPaymentRefundByReference(refundReference, tx)).id,
+        processedAt: new Date(),
+        processingError: null,
+      }, tx);
     });
 
-    return {
-      reference: existing.reference,
-      status: existing.status,
-      refundNeedsReview: true,
-      partialRefund: true,
-    };
+    return { received: true, reconciled: true, refundStatus: normalizedStatus };
+  } catch (error) {
+    await paymentDb.updatePaystackWebhookEvent(webhookEvent.id, {
+      processingError: error?.message || "Refund reconciliation failed",
+    });
+    throw error;
   }
+};
 
-  return verifyPayment(reference);
+// Kept as a compatibility guard for any internal callers. Refund status must
+// come from the dedicated Paystack refund resource, never transaction verify.
+export const verifyRefund = async (reference, refundAmountInMinorUnits) => {
+  const existing = await paymentDb.findPaymentByReference(reference);
+  if (!existing) throw new NotFoundError("Payment reference not found");
+  const refundAmount = Number(refundAmountInMinorUnits);
+  if (!Number.isSafeInteger(refundAmount) || refundAmount <= 0 || refundAmount > toMinorUnits(existing.amount)) {
+    throw new BadRequestError("The verified refund amount is invalid");
+  }
+  throw new ConflictError("Refund verification requires a Paystack refund reference");
 };
 
 export const verifyGuestWorkshopPayment = async ({ bookingReference, token, paymentReference }) => {

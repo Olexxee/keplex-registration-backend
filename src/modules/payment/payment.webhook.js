@@ -3,6 +3,14 @@ import { UnauthorizedError } from "../../classes/errorClasses.js";
 import { asyncWrapper } from "../../lib/asyncWrapper.js";
 import * as paymentService from "./payment.service.js";
 
+const REFUND_WEBHOOK_EVENTS = new Set([
+  "refund.pending",
+  "refund.processing",
+  "refund.needs-attention",
+  "refund.failed",
+  "refund.processed",
+]);
+
 export const getPaystackWebhookPayment = (event) => {
   if (event?.event === "charge.success") {
     const reference = event.data?.reference;
@@ -11,18 +19,17 @@ export const getPaystackWebhookPayment = (event) => {
       : null;
   }
 
-  // Paystack's refund event identifies the original transaction. The refund
-  // amount is in the currency's minor unit (kobo for NGN).
-  if (event?.event === "refund.processed") {
+  if (REFUND_WEBHOOK_EVENTS.has(event?.event)) {
     const reference = event.data?.transaction_reference;
-    const amount = Number(event.data?.amount);
-
-    return typeof reference === "string" &&
-      reference.trim() &&
-      Number.isSafeInteger(amount) &&
-      amount > 0
-      ? { type: "REFUND", reference: reference.trim(), amount }
-      : null;
+    if (typeof reference !== "string" || !reference.trim()) return null;
+    return {
+      type: "REFUND",
+      eventType: event.event,
+      reference: reference.trim(),
+      refundReference: typeof event.data?.refund_reference === "string"
+        ? event.data.refund_reference
+        : null,
+    };
   }
 
   return null;
@@ -63,15 +70,17 @@ export const handlePaystackWebhook = asyncWrapper(
       throw new UnauthorizedError("Invalid Paystack webhook signature");
     }
 
+    const payloadHash = crypto.createHash("sha256").update(rawBody).digest("hex");
     const webhookPayment = getPaystackWebhookPayment(req.body);
 
     if (webhookPayment?.type === "PAYMENT") {
       await paymentService.verifyPayment(webhookPayment.reference);
     } else if (webhookPayment?.type === "REFUND") {
-      await paymentService.verifyRefund(
-        webhookPayment.reference,
-        webhookPayment.amount,
-      );
+      await paymentService.processPaystackRefundWebhook({
+        eventType: webhookPayment.eventType,
+        data: req.body.data,
+        payloadHash,
+      });
     }
 
     return res.status(200).json({ received: true });

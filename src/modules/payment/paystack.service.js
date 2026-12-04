@@ -52,3 +52,14 @@ export const verifyPaystackTransaction = (reference) =>
   paystackRequest(`/transaction/verify/${encodeURIComponent(reference)}`, {
     method: "GET",
   });
+
+
+// Refunds are separate Paystack resources. A refund reference is queried via
+// the List Refunds endpoint; transaction verification is not refund proof.
+export const fetchPaystackRefundByReference = async (reference) => {
+  const result = await paystackRequest(`/refund?reference=${encodeURIComponent(reference)}`, {
+    method: "GET",
+  });
+  const refunds = Array.isArray(result) ? result : [];
+  return refunds.find((refund) => refund?.reference === reference) ?? null;
+};
