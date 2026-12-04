@@ -777,7 +777,7 @@ export const processPaystackRefundWebhook = async ({ eventType, data, payloadHas
         throw new ConflictError("Refund reference is already linked to another payment");
       }
       if (existingRefund) {
-        if (Number(existingRefund.amount) !== refundAmountMinor / 100
+        if (toMinorUnits(existingRefund.amount) !== refundAmountMinor
           || existingRefund.currency !== refundCurrency) {
           throw new ConflictError("Refund amount or currency changed for an existing provider refund");
         }
