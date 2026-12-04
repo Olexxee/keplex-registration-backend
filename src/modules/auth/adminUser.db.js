@@ -61,20 +61,34 @@ export const rotateAdminSessionRefreshToken = async ({
   currentTokenHash,
   nextTokenHash,
   now = new Date(),
-}, tx = prisma) => {
-  const result = await tx.adminSession.updateMany({
-    where: {
-      id: sessionId,
-      refreshTokenHash: currentTokenHash,
-      revokedAt: null,
-      expiresAt: { gt: now },
-    },
-    data: {
-      refreshTokenHash: nextTokenHash,
-    },
-  });
+}) => {
+  return prisma.$transaction(async (tx) => {
+    const result = await tx.adminSession.updateMany({
+      where: {
+        id: sessionId,
+        refreshTokenHash: currentTokenHash,
+        revokedAt: null,
+        expiresAt: { gt: now },
+      },
+      data: {
+        refreshTokenHash: nextTokenHash,
+      },
+    });
 
-  return result.count === 1;
+    if (result.count !== 1) return false;
+
+    await tx.adminSessionRefreshToken.create({
+      data: { sessionId, tokenHash: currentTokenHash },
+    });
+    return true;
+  });
+};
+
+export const findConsumedRefreshTokenByHash = async (tokenHash, tx = prisma) => {
+  return tx.adminSessionRefreshToken.findUnique({
+    where: { tokenHash },
+    select: { sessionId: true },
+  });
 };
 
 export const revokeAdminSession = async (id, tx = prisma) => {
