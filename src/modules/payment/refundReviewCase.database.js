@@ -86,12 +86,26 @@ test("refund review case workflow rejects resolution without a resolution note",
     reasonCode: "REFUND_RECONCILIATION_FAILED",
     summary: "Refund event requires operator review",
   });
+  const admin = await prisma.adminUser.create({
+    data: {
+      name: "Refund Resolution Test Admin",
+      email: `refund-resolution-${suffix}@example.invalid`,
+      passwordHash: "integration-test-not-a-real-password-hash",
+      role: "ADMIN",
+      active: true,
+    },
+  });
+  await reviewService.updateAdminRefundReviewCase(reviewCase.id, {
+    status: "IN_REVIEW",
+    assignedAdminId: admin.id,
+    reason: "Taking ownership before resolution",
+  }, { id: admin.id, role: "ADMIN" });
 
   await assert.rejects(
     reviewService.updateAdminRefundReviewCase(reviewCase.id, {
       status: "RESOLVED",
       reason: "Attempting invalid resolution",
-    }, { id: "missing-admin", role: "ADMIN" }),
+    }, { id: admin.id, role: "ADMIN" }),
     /resolution note is required/i,
   );
 });
