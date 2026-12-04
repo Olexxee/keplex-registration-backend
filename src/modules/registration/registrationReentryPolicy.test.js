@@ -30,3 +30,11 @@ test("registration history is checked newest registration first", () => {
   ]);
   assert.equal(blocker.reference, "older");
 });
+
+test("current active registration's own pending payment is left to checkout recovery", () => {
+  const blocker = getRegistrationPaymentBlocker([
+    { id: "current", status: "PENDING", payments: [{ reference: "current-ref", status: "PENDING" }] },
+    { id: "closed", status: "CANCELLED", payments: [{ reference: "old-ref", status: "PENDING" }] },
+  ], "current");
+  assert.equal(blocker.reference, "old-ref");
+});
