@@ -1066,6 +1066,8 @@ enum RegistrationStatus {
 enum PaymentStatus {
   PENDING
   SUCCESS
+  PARTIALLY_REFUNDED
+  REFUNDED
   FAILED
   ABANDONED
   REVERSED
