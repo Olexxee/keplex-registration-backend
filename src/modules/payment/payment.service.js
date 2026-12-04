@@ -725,12 +725,13 @@ export const processPaystackRefundWebhook = async ({ eventType, data, payloadHas
       status: normalizedStatus,
       amount: refundAmountMinor,
       currency: refundCurrency,
-      deducted_amount: Number.isSafeInteger(Number(refund.deducted_amount))
+      deducted_amount: refund.deducted_amount != null && Number.isSafeInteger(Number(refund.deducted_amount))
         ? Number(refund.deducted_amount)
         : null,
       fully_deducted: typeof refund.fully_deducted === "boolean"
         ? refund.fully_deducted
-        : null,
+        : refund.fully_deducted === 1 ? true
+          : refund.fully_deducted === 0 ? false : null,
       refunded_at: refund.refunded_at ?? null,
       expected_at: refund.expected_at ?? null,
       domain: refund.domain ?? domain,
@@ -746,9 +747,8 @@ export const processPaystackRefundWebhook = async ({ eventType, data, payloadHas
         },
         _sum: { amount: true },
       });
-      const processedBefore = Number(otherProcessed._sum.amount ?? 0);
-      const newAmount = refundAmountMinor / 100;
-      if (normalizedStatus === "PROCESSED" && processedBefore + newAmount > Number(payment.amount)) {
+      const processedBeforeMinor = Math.round(Number(otherProcessed._sum.amount ?? 0) * 100);
+      if (normalizedStatus === "PROCESSED" && processedBeforeMinor + refundAmountMinor > originalAmountMinor) {
         throw new ConflictError("Cumulative processed refunds exceed the original payment");
       }
 
