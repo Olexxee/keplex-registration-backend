@@ -2,7 +2,7 @@
 
 ## Scope
 
-This phase introduces persistence primitives for Paystack refund lifecycle reconciliation. It does not initiate refunds, mutate existing payment rows, or expose an admin refund workflow.
+This phase introduces the persistence and webhook-reconciliation foundation for Paystack refunds. It does not initiate refunds, mutate existing payment rows, or expose an admin refund workflow.
 
 ## Data model
 
@@ -25,8 +25,9 @@ This phase introduces persistence primitives for Paystack refund lifecycle recon
 
 ## Follow-on implementation
 
-- Add Paystack refund fetch/list client methods.
-- Ingest all refund lifecycle webhook events, persist before acknowledging, and reconcile each refund against Paystack's refund resource.
-- Add aggregate/refund-limit invariants under a database transaction.
-- Add durable manual-review cases for missing identities, mismatches, over-refunds, and ambiguous provider outcomes.
-- Add admin search/detail/review endpoints and UI in a separate phase.
+- Paystack refund lookup uses `GET /refund?reference=...`; transaction verification is not used as refund proof.
+- Ingest `refund.pending`, `refund.processing`, `refund.needs-attention`, `refund.failed`, and `refund.processed` events.
+- Persist the signed-body fingerprint before acknowledging; unprocessed events remain retryable.
+- If an early event lacks `refund_reference`, persist it as a manual-reconciliation exception rather than inventing an identity.
+- Reconcile amounts and currencies against the provider resource and enforce cumulative processed-refund limits in minor units.
+- Durable manual-review case management and admin search/detail/review endpoints remain a separate phase.
