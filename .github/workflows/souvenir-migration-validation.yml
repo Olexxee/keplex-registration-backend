@@ -85,6 +85,8 @@ jobs:
         run: npx prisma migrate deploy
       - name: Confirm migration state
         run: npx prisma migrate status
+      - name: Test email outbox claim, retry and stale-job recovery
+        run: node --test src/modules/notifications/emailOutbox.database.js
       - name: Test schedule transactions and database constraints
         run: node --test src/modules/souvenirs/souvenir.schedule.database.js
       - name: Test privacy governance constraints and evidence immutability
@@ -95,8 +97,6 @@ jobs:
         run: node --test src/modules/registration/registrationReentryPolicy.test.js
       - name: Test active registration uniqueness and identity locking
         run: node --test src/modules/registration/registrationReentry.database.js
-      - name: Test email outbox claim, retry and stale-job recovery
-        run: node --test src/modules/notifications/emailOutbox.database.js
       - name: Test durable and concurrent Paystack webhook receipts
         run: node --test src/modules/payment/paymentWebhookEvent.database.js
       - name: Test Paystack refund aggregate concurrency and financial invariants
