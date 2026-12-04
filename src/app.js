@@ -17,12 +17,18 @@ import legalDocumentRouter from "./modules/governance/legalDocuments/legalDocume
 import privacyRequestRouter from "./modules/privacyRequests/privacyRequest.routes.js";
 import { globalRateLimiter } from "./middlewares/rateLimitMiddleware.js";
 import { createCsrfProtection } from "./middlewares/csrfMiddleware.js";
+import { requestIdMiddleware } from "./middlewares/requestIdMiddleware.js";
 import { errorMiddleware } from "./middlewares/errorMiddleware.js";
 import { ForbiddenError } from "./classes/errorClasses.js";
+import { prisma } from "./config/prisma.js";
+import { createReadinessHandler } from "./health/health.controller.js";
 
 const app = express();
 
 app.set("trust proxy", 1);
+
+// Establish a server-generated correlation ID before middleware that can fail.
+app.use(requestIdMiddleware);
 
 app.use(
   helmet({
@@ -35,10 +41,9 @@ app.use(
 );
 
 // CORS and cookie-authenticated request origin enforcement.
-
 const configuredFrontendOrigins = (process.env.FRONTEND_URL ?? "")
   .split(",")
-  .map((origin) => origin.trim().replace(/\/+$/, ""))
+  .map((origin) => origin.trim().replace(/\\/+$/, ""))
   .filter(Boolean);
 
 const allowedOrigins = new Set([
@@ -55,12 +60,9 @@ console.log("[CORS] Allowed origins:", [...allowedOrigins]);
 app.use(
   cors({
     origin(origin, callback) {
-      // Non-browser clients do not send Origin and are not subject to CORS.
       if (!origin) return callback(null, true);
-
       if (allowedOrigins.has(origin)) return callback(null, true);
-
-      console.error("[CORS] Blocked origin:", origin);
+      // The rejected origin is intentionally not logged; it is caller input.
       return callback(new ForbiddenError("Origin is not allowed."));
     },
     credentials: true,
@@ -69,8 +71,6 @@ app.use(
 
 // CORS must run before rate limiting so browser clients can read 429 responses.
 app.use(globalRateLimiter);
-
-// BODY PARSING
 
 app.use(
   express.json({
@@ -81,23 +81,19 @@ app.use(
 );
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
-
-// CORS alone does not prevent a browser from sending a simple cross-origin
-// request. Cookie-authenticated state changes must carry an approved Origin.
 app.use(createCsrfProtection(allowedOrigins));
 
-// HEALTH CHECK
+// Liveness: confirms the HTTP process is running.
+app.get("/health", (_req, res) => res.status(200).json({
+  success: true,
+  status: "alive",
+  timestamp: new Date().toISOString(),
+}));
 
-app.get("/health", (_req, res) => {
-  return res.status(200).json({
-    success: true,
-    message: "Keplex Registration API is running",
-    timestamp: new Date().toISOString(),
-  });
-});
+// Readiness: confirms the API can reach its primary database.
+app.get("/ready", createReadinessHandler(prisma));
 
 // API ROUTES
-
 app.use("/api/auth", authRouter);
 app.use("/api/training", trainingRouter);
 app.use("/api/training", trainingMediaRouter);
@@ -112,16 +108,10 @@ app.use("/api/site-content", siteContentRouter);
 app.use("/api/legal-documents", legalDocumentRouter);
 app.use("/api/privacy-requests", privacyRequestRouter);
 
-// 404
-
-app.use((_req, res) => {
-  return res.status(404).json({
-    success: false,
-    message: "The requested resource could not be found.",
-  });
-});
-
-// ERROR HANDLER
+app.use((_req, res) => res.status(404).json({
+  success: false,
+  message: "The requested resource could not be found.",
+}));
 
 app.use(errorMiddleware);
 
