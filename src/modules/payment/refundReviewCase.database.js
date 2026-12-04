@@ -51,13 +51,25 @@ test("refund review cases are idempotent, assigned, resolved and append-only", a
   assert.equal(inReview.status, "IN_REVIEW");
   assert.equal(inReview.assignedAdminId, admin.id);
 
+  await prisma.adminUser.update({ where: { id: admin.id }, data: { active: false } });
+  const resolver = await prisma.adminUser.create({
+    data: {
+      name: "Refund Review Resolver",
+      email: `refund-review-resolver-${suffix}@example.invalid`,
+      passwordHash: "integration-test-not-a-real-password-hash",
+      role: "SUPER_ADMIN",
+      active: true,
+    },
+  });
   const resolved = await reviewService.updateAdminRefundReviewCase(first.id, {
     status: "RESOLVED",
     resolution: "Provider data was checked and the discrepancy was documented",
     reason: "Manual review completed",
-  }, { id: admin.id, role: "ADMIN" });
+  }, { id: resolver.id, role: "SUPER_ADMIN" });
   assert.equal(resolved.status, "RESOLVED");
-  assert.equal(resolved.resolvedByAdminId, admin.id);
+  assert.equal(resolved.resolvedByAdminId, resolver.id);
+  assert.equal(resolved.assignedAdminId, admin.id);
+  assert.equal(resolved.assignedAdmin.active, false);
   assert.ok(resolved.resolvedAt);
   assert.equal(await prisma.refundReviewCaseEvent.count({ where: { caseId: first.id } }), 3);
   assert.equal(await prisma.adminAuditEvent.count({ where: { targetType: "RefundReviewCase", targetId: first.id } }), 2);
@@ -65,7 +77,7 @@ test("refund review cases are idempotent, assigned, resolved and append-only", a
     reviewService.updateAdminRefundReviewCase(first.id, {
       assignedAdminId: null,
       reason: "Attempting to modify a terminal case",
-    }, { id: admin.id, role: "ADMIN" }),
+    }, { id: resolver.id, role: "SUPER_ADMIN" }),
     /resolved or dismissed refund review cases are immutable/i,
   );
 
@@ -139,4 +151,32 @@ test("refund webhook without transaction reference opens a durable review case",
   assert.ok(reviewCase);
   assert.equal(reviewCase.reasonCode, "MISSING_TRANSACTION_REFERENCE");
   assert.equal(reviewCase.status, "OPEN");
+});
+
+
+test("active refund review assignee directory excludes inactive admins and exposes minimal fields", async () => {
+  const suffix = crypto.randomUUID();
+  const active = await prisma.adminUser.create({
+    data: {
+      name: "Active Assignee",
+      email: `active-assignee-${suffix}@example.invalid`,
+      passwordHash: "integration-test-not-a-real-password-hash",
+      role: "ADMIN",
+      active: true,
+    },
+  });
+  const inactive = await prisma.adminUser.create({
+    data: {
+      name: "Inactive Assignee",
+      email: `inactive-assignee-${suffix}@example.invalid`,
+      passwordHash: "integration-test-not-a-real-password-hash",
+      role: "ADMIN",
+      active: false,
+    },
+  });
+
+  const assignees = await reviewService.listActiveRefundReviewAssignees();
+  assert.ok(assignees.some((item) => item.id === active.id));
+  assert.ok(!assignees.some((item) => item.id === inactive.id));
+  assert.deepEqual(Object.keys(assignees.find((item) => item.id === active.id)).sort(), ["id", "name", "role"]);
 });
