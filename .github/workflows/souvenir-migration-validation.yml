@@ -33,6 +33,12 @@ on:
       - "src/modules/payment/**"
       - "src/modules/notifications/**"
       - "src/modules/governance/**"
+      - "src/modules/auth/**"
+      - "src/middlewares/authMiddleware.js"
+      - "src/middlewares/csrfMiddleware.js"
+      - "src/config/authTokens.js"
+      - "src/app.js"
+      - "docs/admin-auth-session-lifecycle.md"
       - "docs/privacy-governance/**"
       - ".github/workflows/souvenir-migration-validation.yml"
 
