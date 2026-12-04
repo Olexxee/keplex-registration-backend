@@ -613,6 +613,44 @@ const applyVerifiedTransaction = async (reference, transaction) => {
   });
 };
 
+export const verifyRefund = async (reference, refundAmountInMinorUnits) => {
+  const existing = await paymentDb.findPaymentByReference(reference);
+
+  if (!existing) {
+    throw new NotFoundError("Payment reference not found");
+  }
+
+  const refundAmount = Number(refundAmountInMinorUnits);
+
+  if (!Number.isSafeInteger(refundAmount) || refundAmount <= 0) {
+    throw new BadRequestError("The verified refund amount is invalid");
+  }
+
+  const originalAmount = toMinorUnits(existing.amount);
+
+  if (refundAmount !== originalAmount) {
+    // The current Payment model only represents whole-payment status. Do not
+    // mark a payment REVERSED for a partial refund. Keep the financial record
+    // intact and require a separately designed partial-refund reconciliation.
+    console.warn("[Payment] Partial refund requires manual reconciliation.", {
+      paymentId: existing.id,
+      reference: existing.reference,
+      refundAmount,
+      originalAmount,
+      currency: existing.currency,
+    });
+
+    return {
+      reference: existing.reference,
+      status: existing.status,
+      refundNeedsReview: true,
+      partialRefund: true,
+    };
+  }
+
+  return verifyPayment(reference);
+};
+
 export const verifyPayment = async (reference) => {
   const existing = await paymentDb.findPaymentByReference(reference);
 
