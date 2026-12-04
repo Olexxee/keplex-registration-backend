@@ -1,0 +1,77 @@
+import { prisma } from "../../config/prisma.js";
+
+const refundReviewCaseInclude = {
+  payment: {
+    select: {
+      id: true,
+      reference: true,
+      providerReference: true,
+      amount: true,
+      currency: true,
+      status: true,
+      paidAt: true,
+      registrationId: true,
+      souvenirOrderId: true,
+      workshopBookingId: true,
+    },
+  },
+  refund: {
+    select: {
+      id: true,
+      providerRefundId: true,
+      reference: true,
+      amount: true,
+      currency: true,
+      status: true,
+      refundedAt: true,
+      expectedAt: true,
+    },
+  },
+  sourceWebhookEvent: {
+    select: {
+      id: true,
+      eventType: true,
+      transactionReference: true,
+      refundReference: true,
+      refundStatus: true,
+      amount: true,
+      currency: true,
+      receivedAt: true,
+      processedAt: true,
+      processingError: true,
+    },
+  },
+  assignedAdmin: { select: { id: true, name: true, email: true, role: true } },
+  resolvedByAdmin: { select: { id: true, name: true, email: true, role: true } },
+  events: {
+    orderBy: { createdAt: "asc" },
+    include: { actorAdmin: { select: { id: true, name: true, role: true } } },
+  },
+};
+
+export const createRefundReviewCase = (data, tx = prisma) =>
+  tx.refundReviewCase.create({ data, include: refundReviewCaseInclude });
+
+export const findRefundReviewCaseBySourceEvent = (sourceWebhookEventId, tx = prisma) =>
+  tx.refundReviewCase.findUnique({ where: { sourceWebhookEventId } });
+
+export const findRefundReviewCaseById = (id, tx = prisma) =>
+  tx.refundReviewCase.findUnique({ where: { id }, include: refundReviewCaseInclude });
+
+export const listRefundReviewCases = ({ where, skip, take }, tx = prisma) =>
+  tx.refundReviewCase.findMany({
+    where,
+    skip,
+    take,
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    include: refundReviewCaseInclude,
+  });
+
+export const countRefundReviewCases = (where, tx = prisma) =>
+  tx.refundReviewCase.count({ where });
+
+export const updateRefundReviewCase = (id, data, tx = prisma) =>
+  tx.refundReviewCase.update({ where: { id }, data, include: refundReviewCaseInclude });
+
+export const createRefundReviewCaseEvent = (data, tx = prisma) =>
+  tx.refundReviewCaseEvent.create({ data });
