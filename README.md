@@ -1282,3 +1282,7 @@ The privacy request backend and UI pass CI and provide case intake and manual id
 ## Operational observability
 
 The API exposes `/health` for process liveness and `/ready` for PostgreSQL readiness. Each request receives a server-generated `X-Request-Id`; structured API error logs use that ID and omit query strings, request bodies, raw exception messages and stack traces. See [the operational observability runbook](docs/operational-observability.md) for deployment verification and incident handling.
+
+## Paystack webhook receipt reconciliation
+
+Signed Paystack webhook receipts are deduplicated by the SHA-256 hash of the exact raw request body. Charge-success events are persisted before provider verification and marked processed only after settlement succeeds. See [the webhook reconciliation runbook](docs/paystack-webhook-reconciliation.md) for retry and operational checks.
