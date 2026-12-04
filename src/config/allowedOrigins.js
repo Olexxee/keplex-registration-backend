@@ -1,3 +1,5 @@
+import "dotenv/config";
+
 const configuredFrontendOrigins = (process.env.FRONTEND_URL ?? "")
   .split(",")
   .map((origin) => origin.trim().replace(/\/+$/, ""))
