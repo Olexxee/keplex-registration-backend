@@ -202,6 +202,8 @@ model Payment {
   registration  Registration?  @relation(fields: [registrationId], references: [id], onDelete: Cascade)
   souvenirOrder SouvenirOrder? @relation(fields: [souvenirOrderId], references: [id], onDelete: Cascade)
   workshopBooking WorkshopBooking? @relation(fields: [workshopBookingId], references: [id], onDelete: Restrict)
+  refunds PaymentRefund[]
+  paystackWebhookEvents PaystackWebhookEvent[]
 
   @@index([registrationId])
   @@index([souvenirOrderId])
