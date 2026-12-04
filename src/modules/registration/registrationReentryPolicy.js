@@ -6,8 +6,9 @@ const BLOCKING_PAYMENT_STATUSES = new Set([
   "REFUNDED",
 ]);
 
-export const getRegistrationPaymentBlocker = (registrationHistory = []) => {
+export const getRegistrationPaymentBlocker = (registrationHistory = [], excludedRegistrationId = null) => {
   for (const registration of registrationHistory) {
+    if (registration.id === excludedRegistrationId) continue;
     for (const payment of registration.payments ?? []) {
       if (BLOCKING_PAYMENT_STATUSES.has(payment.status)) {
         return {
