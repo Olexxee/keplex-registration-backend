@@ -36,8 +36,8 @@ Then deploy the backend. No existing session is intentionally invalidated by the
 
 This phase does not complete the full authentication security review:
 
-- Strict Origin / Referer enforcement for cookie-authenticated state-changing requests (CSRF defence) remains outstanding.
+- Cookie-authenticated state-changing requests now require an allowed Origin or Referer. The check runs after cookie parsing, uses the same allowlist as CORS, and covers login, refresh, logout, and other cookie-authenticated mutations. Bearer-only requests without ambient auth cookies are not subject to this CSRF check.
 - Login-specific rate limiting and broader route-specific rate-limit review remain outstanding.
 - Password reset / credential rotation and admin deactivation workflows require a separate lifecycle review.
-- Authenticated browser regression tests must verify login, idle expiry, automatic refresh, logout, multi-tab behavior, and session revocation.
+- Authenticated browser regression tests must verify login, idle expiry, automatic refresh, logout, multi-tab behavior, and session revocation. Middleware unit tests cover allowed / rejected origins, Referer fallback, bearer-only requests, and safe methods.
 - Refresh-token family replay is intentionally strict: a duplicate concurrent refresh can revoke the session. The frontend single-flight implementation is therefore a deployment dependency, not an optional optimization.
