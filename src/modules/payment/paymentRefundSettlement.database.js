@@ -144,3 +144,63 @@ test("processed partial and full refunds update only payment financial state and
     // timeline evidence is intentionally append-only and cannot be deleted.
   }
 });
+
+
+test("transaction-level reversal requires review and does not reopen a paid registration", async () => {
+  const suffix = crypto.randomUUID();
+  const originalFetch = globalThis.fetch;
+  const originalSecret = process.env.PAYSTACK_SECRET_KEY;
+  process.env.PAYSTACK_SECRET_KEY = "sk_test_refund_ledger_integration";
+
+  const program = await prisma.trainingProgram.create({
+    data: { title: "Reversal Review Integration", slug: `reversal-review-${suffix}`, price: "75.00", currency: "NGN" },
+  });
+  const registration = await prisma.registration.create({
+    data: {
+      name: "Reversal Review Test",
+      email: `reversal-review-${suffix}@example.invalid`,
+      trainingProgramId: program.id,
+      status: "PAID",
+    },
+  });
+  const payment = await prisma.payment.create({
+    data: {
+      registrationId: registration.id,
+      provider: "PAYSTACK",
+      reference: `KPX-REVERSAL-REVIEW-${suffix}`,
+      amount: "75.00",
+      currency: "NGN",
+      status: "SUCCESS",
+      paidAt: new Date(),
+    },
+  });
+
+  try {
+    globalThis.fetch = async () => ({
+      ok: true,
+      json: async () => ({
+        status: true,
+        data: {
+          id: 987655,
+          reference: payment.reference,
+          amount: 7500,
+          currency: "NGN",
+          status: "reversed",
+        },
+      }),
+    });
+
+    const result = await paymentService.verifyPayment(payment.reference);
+    const currentPayment = await prisma.payment.findUnique({ where: { id: payment.id } });
+    const currentRegistration = await prisma.registration.findUnique({ where: { id: registration.id } });
+
+    assert.equal(result.status, "REVERSED");
+    assert.equal(result.registrationNeedsReview, true);
+    assert.equal(currentPayment.status, "REVERSED");
+    assert.equal(currentRegistration.status, "PAID");
+  } finally {
+    globalThis.fetch = originalFetch;
+    if (originalSecret === undefined) delete process.env.PAYSTACK_SECRET_KEY;
+    else process.env.PAYSTACK_SECRET_KEY = originalSecret;
+  }
+});
