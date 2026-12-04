@@ -45,8 +45,6 @@ export const createTrainingProgramSchema = z.object({
 
   endDate: optionalDate,
 
-  capacity: z.coerce.number().int().positive().optional().nullable(),
-
   registrationDeadline: optionalDate,
 
   featured: z.boolean().default(false),
