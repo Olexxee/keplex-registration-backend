@@ -94,13 +94,15 @@ Authentication-related functionality includes:
 * User login
 * Authentication state
 * Token/session management
-* Refresh token handling
+* Refresh token handling (stored hashed, 30-day session)
 * Protected routes
 * Role-based authorization
 * Admin access control
 * Super-admin access control
 
 Protected routes use authentication middleware before reaching application logic.
+
+**Security review — follow-up required:** the refresh endpoint validates the stored refresh-token hash and session state but does not rotate the refresh token or revoke the previous token on refresh. Access-token middleware validates JWT signature/type/claims but does not consult the corresponding admin session, so logout/session revocation does not immediately invalidate an already-issued access token; its remaining validity is bounded by the 15-minute access-token expiry. Production cookies use `SameSite=None`; explicit CSRF protection or Origin enforcement for credentialed cookie requests has not yet been demonstrated by this source audit. These are security-hardening findings, not claims of a confirmed exploit. Do not describe refresh-token rotation or immediate access-token revocation as implemented until code and tests prove it.
 
 ---
 
@@ -533,7 +535,7 @@ Typical production events worth logging include:
 * External API failures
 * Unexpected application errors
 
-Sensitive information should never be logged.
+Sensitive information should never be logged. **Audit note:** the current global error handler still needs targeted review for raw exception messages and stack traces before this statement can be treated as verified production behaviour. Production responses must remain sanitised, and logs must be redacted.
 
 Do not log:
 
@@ -1024,7 +1026,7 @@ Create hero drafts and publish them explicitly. Publishing archives the previous
 
 ## Privacy and child-protection governance
 
-The governance implementation is being developed in controlled phases. See [the privacy governance README](docs/privacy-governance/README.md), [schema proposal](docs/privacy-governance/schema-proposal.md), and [Phase 02 implementation record](docs/privacy-governance/phase-02-implementation.md). The additive schema and migration now pass Prisma validation, clean PostgreSQL migration CI, governance database tests and the existing backend regression suite. Production deployment remains blocked pending rollback/recovery review, a current-schema rehearsal and explicit deployment approval. Under-18 registrations are intended to require verified guardian authorization before payment; that enforcement is a later phase and is not active yet.
+The governance implementation is delivered in phases. See [the privacy governance README](docs/privacy-governance/README.md) and the phase records for implementation details. The governance schema, guardian verification, versioned legal-document/consent handling, privacy-request workflow, retention approval/hold records, and append-only audit records have been merged; the production migrations were applied and verified. Under-18 registration uses the implemented guardian-authorization workflow. This infrastructure does not itself establish legal compliance: legal documents still require appropriate review and publication, retention periods require approval, and retention execution/deletion automation is not implemented. Privacy-request fulfilment remains a controlled operational process; the system does not automatically export, correct, restrict, or erase personal data.
 
 ## Souvenir pricing and upload reliability
 
