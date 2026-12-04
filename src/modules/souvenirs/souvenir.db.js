@@ -250,6 +250,7 @@ export const listSouvenirOrders = (
     include: {
       ...orderInclude,
       product: { select: { id: true, name: true, slug: true } },
+      payments: { orderBy: { createdAt: "desc" }, select: { id: true, reference: true, amount: true, currency: true, status: true, paidAt: true, createdAt: true } },
     },
   });
 
