@@ -29,7 +29,7 @@ All routes require an authenticated `ADMIN` or `SUPER_ADMIN` session.
 | Method | Path | Purpose |
 | --- | --- | --- |
 | GET | `/api/refund-review-cases/admin` | List cases with filters and pagination |
-| GET | `/api/refund-review-cases/admin/:id` | Read case, related payment/refund/event and timeline |
+| GET | `/api/refund-review-cases/admin/assignees` | List active admin assignees (ID, name and role only) |\n| GET | `/api/refund-review-cases/admin/:id` | Read case, related payment/refund/event and timeline |
 | PATCH | `/api/refund-review-cases/admin/:id` | Assign, transition, or resolve/dismiss a case |
 
 List filters:
@@ -40,7 +40,7 @@ List filters:
 - `page` (default 1)
 - `limit` (default 25, maximum 100)
 
-Updates require a non-empty `reason`. Moving a case to `IN_REVIEW` requires an active admin assignee. Resolving or dismissing requires a resolution note.
+Updates require a non-empty `reason`. New assignments must target an active admin. A case remaining in `IN_REVIEW` must have an active assignee. Resolving or dismissing requires a resolution note.
 
 ## Admin workspace
 
@@ -51,7 +51,7 @@ The KPX Academy admin workspace is available at `/admin/refund-review-cases` and
 - Case event timeline
 - Assignment and guarded status/resolution controls
 
-The current assignment control accepts an admin user ID. The backend validates that the account exists and is active; the interface does not yet provide an admin directory picker.
+The workspace loads active assignees from the authenticated `/admin/assignees` endpoint and presents a selector. The endpoint returns only ID, name and role. If an existing assignee is later deactivated, the case detail preserves that historical assignee and marks the account inactive. An operator may resolve or dismiss the case without rewriting that assignment; the case must be reassigned to an active admin before it can remain in `IN_REVIEW`.
 
 ## State machine
 
