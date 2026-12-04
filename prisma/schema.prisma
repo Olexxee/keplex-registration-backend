@@ -321,6 +321,7 @@ model RefundReviewCaseEvent {
   actorNameSnapshot String? @db.VarChar(160)
   actorRoleSnapshot String? @db.VarChar(40)
   eventType String @db.VarChar(80)
+  dedupeKey String? @unique @db.VarChar(160)
   previousStatus RefundReviewCaseStatus?
   newStatus RefundReviewCaseStatus?
   reason String? @db.Text
