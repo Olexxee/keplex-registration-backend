@@ -10,6 +10,7 @@ import {
 } from "../../classes/errorClasses.js";
 import * as registrationDb from "./registration.db.js";
 import { getRegistrationCancellationOutcome } from "./registrationLifecycle.js";
+import { getRegistrationPaymentBlocker } from "./registrationReentryPolicy.js";
 
 const normalizeEmail = (email) => email.trim().toLowerCase();
 
@@ -144,17 +145,11 @@ export const prepareRegistration = async ({
         normalizedEmail,
         tx,
       );
-      const unresolvedOrSettledPayments = history.flatMap((item) =>
-        item.payments
-          .filter((payment) => ["PENDING", "SUCCESS", "REVERSED", "PARTIALLY_REFUNDED", "REFUNDED"].includes(payment.status))
-          .map((payment) => ({ ...payment, registrationStatus: item.status })),
-      );
-
-      if (unresolvedOrSettledPayments.length) {
-        const latest = unresolvedOrSettledPayments[0];
-        const message = latest.status === "PENDING"
-          ? `A previous payment is still unresolved (reference ${latest.reference}). Do not pay again. Contact KPX Academy to reconcile it before registering again.`
-          : `A previous payment for this programme requires administrative review (reference ${latest.reference}). Contact KPX Academy before starting another checkout.`;
+      const paymentBlocker = getRegistrationPaymentBlocker(history);
+      if (paymentBlocker) {
+        const message = paymentBlocker.status === "PENDING"
+          ? `A previous payment is still unresolved (reference ${paymentBlocker.reference}). Do not pay again. Contact KPX Academy to reconcile it before registering again.`
+          : `A previous payment for this programme requires administrative review (reference ${paymentBlocker.reference}). Contact KPX Academy before starting another checkout.`;
         throw new ConflictError(message);
       }
 
