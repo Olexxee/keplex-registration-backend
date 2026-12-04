@@ -87,7 +87,12 @@ export const refresh = async (refreshToken) => {
   const session = await adminDb.findAdminSessionByTokenHash(currentTokenHash);
 
   if (!session) {
-    throw new UnauthorizedError("Invalid or already-used refresh token");
+    const consumedToken = await adminDb.findConsumedRefreshTokenByHash(currentTokenHash);
+    if (consumedToken) {
+      await adminDb.revokeAdminSession(consumedToken.sessionId);
+      throw new UnauthorizedError("Refresh token reuse detected; session revoked");
+    }
+    throw new UnauthorizedError("Invalid refresh token");
   }
 
   const now = new Date();
@@ -114,7 +119,12 @@ export const refresh = async (refreshToken) => {
   // The conditional update is the concurrency guard: only one request can
   // consume a refresh token. Concurrent/replayed requests cannot mint tokens.
   if (!rotated) {
-    throw new UnauthorizedError("Refresh token has already been used");
+    const consumedToken = await adminDb.findConsumedRefreshTokenByHash(currentTokenHash);
+    if (consumedToken) {
+      await adminDb.revokeAdminSession(consumedToken.sessionId);
+      throw new UnauthorizedError("Refresh token reuse detected; session revoked");
+    }
+    throw new UnauthorizedError("Refresh session is no longer active");
   }
 
   return {
