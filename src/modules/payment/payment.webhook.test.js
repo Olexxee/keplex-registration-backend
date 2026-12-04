@@ -40,17 +40,22 @@ test("all documented refund lifecycle events are recognized", () => {
   }
 });
 
-test("refund events without a transaction reference are ignored", () => {
-  for (const event of [
+test("refund events without a transaction reference remain processable for review", () => {
+  for (const eventType of [
     "refund.pending",
     "refund.processing",
     "refund.needs-attention",
     "refund.failed",
     "refund.processed",
   ]) {
-    assert.equal(
-      getPaystackWebhookPayment({ event, data: { refund_reference: "refund-1" } }),
-      null,
+    assert.deepEqual(
+      getPaystackWebhookPayment({ event: eventType, data: { refund_reference: "refund-1" } }),
+      {
+        type: "REFUND",
+        eventType,
+        reference: null,
+        refundReference: "refund-1",
+      },
     );
   }
 });

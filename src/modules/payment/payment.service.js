@@ -17,6 +17,7 @@ import {
   verifyPaystackTransaction,
   fetchPaystackRefundByReference,
 } from "./paystack.service.js";
+import * as refundReviewCaseService from "./refundReviewCase.service.js";
 
 
 
@@ -662,18 +663,32 @@ export const processPaystackRefundWebhook = async ({ eventType, data, payloadHas
 
   try {
     if (!transactionReference) {
+      const processingError = "Missing transaction_reference; requires manual reconciliation";
       await paymentDb.updatePaystackWebhookEvent(webhookEvent.id, {
         processedAt: new Date(),
-        processingError: "Missing transaction_reference; requires manual reconciliation",
+        processingError,
+      });
+      await refundReviewCaseService.openSystemRefundReviewCase({
+        sourceWebhookEventId: webhookEvent.id,
+        reasonCode: "MISSING_TRANSACTION_REFERENCE",
+        summary: processingError,
+        details: { eventType, refundReference, currency, eventAmount: eventAmountValid ? eventAmount : null },
       });
       return { received: true, reviewRequired: true };
     }
 
     const payment = await paymentDb.findPaymentByReference(transactionReference);
     if (!payment) {
+      const processingError = "No local payment matches transaction_reference";
       await paymentDb.updatePaystackWebhookEvent(webhookEvent.id, {
         processedAt: new Date(),
-        processingError: "No local payment matches transaction_reference",
+        processingError,
+      });
+      await refundReviewCaseService.openSystemRefundReviewCase({
+        sourceWebhookEventId: webhookEvent.id,
+        reasonCode: "PAYMENT_NOT_FOUND",
+        summary: processingError,
+        details: { eventType, transactionReference, refundReference, currency, eventAmount: eventAmountValid ? eventAmount : null },
       });
       return { received: true, reviewRequired: true };
     }
@@ -681,10 +696,18 @@ export const processPaystackRefundWebhook = async ({ eventType, data, payloadHas
     // Early lifecycle notifications may not contain refund_reference. Preserve
     // the signed event and flag it; do not invent a refund identity.
     if (!refundReference) {
+      const processingError = "Paystack event has no refund_reference; requires manual reconciliation";
       await paymentDb.updatePaystackWebhookEvent(webhookEvent.id, {
         processedAt: new Date(),
         paymentId: payment.id,
-        processingError: "Paystack event has no refund_reference; requires manual reconciliation",
+        processingError,
+      });
+      await refundReviewCaseService.openSystemRefundReviewCase({
+        sourceWebhookEventId: webhookEvent.id,
+        paymentId: payment.id,
+        reasonCode: "MISSING_REFUND_REFERENCE",
+        summary: processingError,
+        details: { eventType, transactionReference, currency, eventAmount: eventAmountValid ? eventAmount : null },
       });
       return { received: true, reviewRequired: true };
     }
@@ -814,8 +837,27 @@ export const processPaystackRefundWebhook = async ({ eventType, data, payloadHas
 
     return { received: true, reconciled: true, refundStatus: normalizedStatus };
   } catch (error) {
-    await paymentDb.updatePaystackWebhookEvent(webhookEvent.id, {
-      processingError: error?.message || "Refund reconciliation failed",
+    const processingError = error?.message || "Refund reconciliation failed";
+    await paymentDb.updatePaystackWebhookEvent(webhookEvent.id, { processingError });
+    const existingRefund = refundReference
+      ? await paymentDb.findPaymentRefundByReference(refundReference)
+      : null;
+    const reasonCode = /exceed|amount|currency|transaction|identity|reference|terminal|conflicting|mismatch|different payment/i.test(processingError)
+      ? "PROVIDER_DATA_MISMATCH"
+      : "REFUND_RECONCILIATION_FAILED";
+    await refundReviewCaseService.openSystemRefundReviewCase({
+      sourceWebhookEventId: webhookEvent.id,
+      paymentId: webhookEvent.paymentId ?? null,
+      refundId: existingRefund?.id ?? null,
+      reasonCode,
+      summary: processingError.slice(0, 500),
+      details: {
+        eventType,
+        transactionReference: transactionReference || null,
+        refundReference,
+        currency,
+        eventAmount: eventAmountValid ? eventAmount : null,
+      },
     });
     throw error;
   }

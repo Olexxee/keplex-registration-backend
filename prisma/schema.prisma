@@ -35,6 +35,9 @@ model AdminUser {
   createdRetentionPolicies RetentionPolicy[] @relation("RetentionPolicyCreator")
   createdRetentionHolds RetentionHold[] @relation("RetentionHoldCreator")
   releasedRetentionHolds RetentionHold[] @relation("RetentionHoldReleaser")
+  assignedRefundReviewCases RefundReviewCase[] @relation("RefundReviewCaseAssignee")
+  resolvedRefundReviewCases RefundReviewCase[] @relation("RefundReviewCaseResolver")
+  refundReviewCaseEvents RefundReviewCaseEvent[]
 
   @@index([role])
   @@index([active])
@@ -204,6 +207,7 @@ model Payment {
   workshopBooking WorkshopBooking? @relation(fields: [workshopBookingId], references: [id], onDelete: Restrict)
   refunds PaymentRefund[]
   paystackWebhookEvents PaystackWebhookEvent[]
+  refundReviewCases RefundReviewCase[]
 
   @@index([registrationId])
   @@index([souvenirOrderId])
@@ -239,6 +243,7 @@ model PaymentRefund {
 
   payment Payment @relation(fields: [paymentId], references: [id], onDelete: Restrict)
   webhookEvents PaystackWebhookEvent[]
+  reviewCases RefundReviewCase[]
 
   @@index([paymentId, createdAt])
   @@index([paymentId, status])
@@ -267,11 +272,67 @@ model PaystackWebhookEvent {
 
   payment Payment?       @relation(fields: [paymentId], references: [id], onDelete: Restrict)
   refund  PaymentRefund? @relation(fields: [refundId], references: [id], onDelete: Restrict)
+  reviewCases RefundReviewCase[]
 
   @@index([eventType, receivedAt])
   @@index([transactionReference, receivedAt])
   @@index([refundReference])
   @@index([processedAt, receivedAt])
+}
+
+
+model RefundReviewCase {
+  id String @id @default(cuid())
+
+  paymentId String?
+  refundId String?
+  sourceWebhookEventId String? @unique
+
+  reasonCode String @db.VarChar(80)
+  summary String @db.VarChar(500)
+  details Json?
+  status RefundReviewCaseStatus @default(OPEN)
+
+  assignedAdminId String?
+  resolution String? @db.Text
+  resolvedByAdminId String?
+  resolvedAt DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  payment Payment? @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  refund PaymentRefund? @relation(fields: [refundId], references: [id], onDelete: Restrict)
+  sourceWebhookEvent PaystackWebhookEvent? @relation(fields: [sourceWebhookEventId], references: [id], onDelete: Restrict)
+  assignedAdmin AdminUser? @relation("RefundReviewCaseAssignee", fields: [assignedAdminId], references: [id], onDelete: SetNull)
+  resolvedByAdmin AdminUser? @relation("RefundReviewCaseResolver", fields: [resolvedByAdminId], references: [id], onDelete: SetNull)
+  events RefundReviewCaseEvent[]
+
+  @@index([status, createdAt])
+  @@index([paymentId, status])
+  @@index([refundId])
+  @@index([assignedAdminId, status])
+}
+
+model RefundReviewCaseEvent {
+  id String @id @default(cuid())
+  caseId String
+  actorAdminId String?
+  actorNameSnapshot String? @db.VarChar(160)
+  actorRoleSnapshot String? @db.VarChar(40)
+  eventType String @db.VarChar(80)
+  dedupeKey String? @unique @db.VarChar(160)
+  previousStatus RefundReviewCaseStatus?
+  newStatus RefundReviewCaseStatus?
+  reason String? @db.Text
+  metadata Json?
+  createdAt DateTime @default(now())
+
+  reviewCase RefundReviewCase @relation(fields: [caseId], references: [id], onDelete: Restrict)
+  actorAdmin AdminUser? @relation(fields: [actorAdminId], references: [id], onDelete: SetNull)
+
+  @@index([caseId, createdAt])
+  @@index([actorAdminId, createdAt])
 }
 
 
@@ -1008,6 +1069,13 @@ enum PaymentStatus {
   FAILED
   ABANDONED
   REVERSED
+}
+
+enum RefundReviewCaseStatus {
+  OPEN
+  IN_REVIEW
+  RESOLVED
+  DISMISSED
 }
 
 enum RefundStatus {

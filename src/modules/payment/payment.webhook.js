@@ -21,11 +21,12 @@ export const getPaystackWebhookPayment = (event) => {
 
   if (REFUND_WEBHOOK_EVENTS.has(event?.event)) {
     const reference = event.data?.transaction_reference;
-    if (typeof reference !== "string" || !reference.trim()) return null;
     return {
       type: "REFUND",
       eventType: event.event,
-      reference: reference.trim(),
+      reference: typeof reference === "string" && reference.trim()
+        ? reference.trim()
+        : null,
       refundReference: typeof event.data?.refund_reference === "string"
         ? event.data.refund_reference
         : null,
