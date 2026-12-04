@@ -57,10 +57,22 @@ model AdminSession {
   updatedAt DateTime @updatedAt
 
   adminUser AdminUser @relation(fields: [adminUserId], references: [id], onDelete: Cascade)
+  consumedRefreshTokens AdminSessionRefreshToken[]
 
   @@index([adminUserId])
   @@index([expiresAt])
   @@index([revokedAt])
+}
+
+model AdminSessionRefreshToken {
+  id        String   @id @default(cuid())
+  sessionId String
+  tokenHash String   @unique
+  consumedAt DateTime @default(now())
+
+  session AdminSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId, consumedAt])
 }
 
 // ────────────────────────────────────────────────────────────

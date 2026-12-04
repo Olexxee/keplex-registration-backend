@@ -11,8 +11,6 @@ import {
   hashRefreshToken,
 } from "../../config/authTokens.js";
 
-
-
 const sanitizeAdmin = (admin) => ({
   id: admin.id,
   name: admin.name,
@@ -49,7 +47,6 @@ export const createAdmin = async ({
 
 export const login = async ({ email, password }) => {
   const normalizedEmail = email.trim().toLowerCase();
-
   const admin = await adminDb.findAdminUserByEmail(normalizedEmail);
 
   if (!admin) {
@@ -66,15 +63,13 @@ export const login = async ({ email, password }) => {
     throw new UnauthorizedError("Invalid email or password");
   }
 
-  const accessToken = generateAccessToken(admin);
-
   const refreshToken = generateRefreshToken();
-
-  await adminDb.createAdminSession({
+  const session = await adminDb.createAdminSession({
     adminUserId: admin.id,
     refreshTokenHash: hashRefreshToken(refreshToken),
     expiresAt: getRefreshTokenExpiry(),
   });
+  const accessToken = generateAccessToken(admin, session.id);
 
   return {
     admin: sanitizeAdmin(admin),
@@ -88,19 +83,24 @@ export const refresh = async (refreshToken) => {
     throw new UnauthorizedError("Refresh token is required");
   }
 
-  const tokenHash = hashRefreshToken(refreshToken);
-
-  const session = await adminDb.findAdminSessionByTokenHash(tokenHash);
+  const currentTokenHash = hashRefreshToken(refreshToken);
+  const session = await adminDb.findAdminSessionByTokenHash(currentTokenHash);
 
   if (!session) {
+    const consumedToken = await adminDb.findConsumedRefreshTokenByHash(currentTokenHash);
+    if (consumedToken) {
+      await adminDb.revokeAdminSession(consumedToken.sessionId);
+      throw new UnauthorizedError("Refresh token reuse detected; session revoked");
+    }
     throw new UnauthorizedError("Invalid refresh token");
   }
 
+  const now = new Date();
   if (session.revokedAt) {
     throw new UnauthorizedError("Refresh session has been revoked");
   }
 
-  if (session.expiresAt <= new Date()) {
+  if (session.expiresAt <= now) {
     throw new UnauthorizedError("Refresh session has expired");
   }
 
@@ -108,11 +108,29 @@ export const refresh = async (refreshToken) => {
     throw new UnauthorizedError("Admin account is disabled");
   }
 
-  const accessToken = generateAccessToken(session.adminUser);
+  const nextRefreshToken = generateRefreshToken();
+  const rotated = await adminDb.rotateAdminSessionRefreshToken({
+    sessionId: session.id,
+    currentTokenHash,
+    nextTokenHash: hashRefreshToken(nextRefreshToken),
+    now,
+  });
+
+  // The conditional update is the concurrency guard: only one request can
+  // consume a refresh token. Concurrent/replayed requests cannot mint tokens.
+  if (!rotated) {
+    const consumedToken = await adminDb.findConsumedRefreshTokenByHash(currentTokenHash);
+    if (consumedToken) {
+      await adminDb.revokeAdminSession(consumedToken.sessionId);
+      throw new UnauthorizedError("Refresh token reuse detected; session revoked");
+    }
+    throw new UnauthorizedError("Refresh session is no longer active");
+  }
 
   return {
     admin: sanitizeAdmin(session.adminUser),
-    accessToken,
+    accessToken: generateAccessToken(session.adminUser, session.id),
+    refreshToken: nextRefreshToken,
   };
 };
 
@@ -122,14 +140,9 @@ export const logout = async (refreshToken) => {
   }
 
   const tokenHash = hashRefreshToken(refreshToken);
-
   const session = await adminDb.findAdminSessionByTokenHash(tokenHash);
 
-  if (!session) {
-    return;
-  }
-
-  if (!session.revokedAt) {
+  if (session && !session.revokedAt) {
     await adminDb.revokeAdminSession(session.id);
   }
 };

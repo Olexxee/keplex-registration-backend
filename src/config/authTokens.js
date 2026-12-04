@@ -3,10 +3,11 @@ import jwt from "jsonwebtoken";
 
 import { authConfig } from "../config/auth.js";
 
-export const generateAccessToken = (admin) => {
+export const generateAccessToken = (admin, sessionId) => {
   return jwt.sign(
     {
       sub: admin.id,
+      sid: sessionId,
       role: admin.role,
       type: "access",
     },
