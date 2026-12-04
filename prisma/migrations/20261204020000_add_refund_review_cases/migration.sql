@@ -25,6 +25,7 @@ CREATE TABLE "RefundReviewCaseEvent" (
     "actorNameSnapshot" VARCHAR(160),
     "actorRoleSnapshot" VARCHAR(40),
     "eventType" VARCHAR(80) NOT NULL,
+    "dedupeKey" VARCHAR(160),
     "previousStatus" "RefundReviewCaseStatus",
     "newStatus" "RefundReviewCaseStatus",
     "reason" TEXT,
@@ -84,3 +85,5 @@ FOR EACH ROW EXECUTE FUNCTION reject_refund_review_case_event_mutation();
 CREATE TRIGGER "RefundReviewCaseEvent_no_delete"
 BEFORE DELETE ON "RefundReviewCaseEvent"
 FOR EACH ROW EXECUTE FUNCTION reject_refund_review_case_event_mutation();
+
+CREATE UNIQUE INDEX "RefundReviewCaseEvent_dedupeKey_key" ON "RefundReviewCaseEvent"("dedupeKey");
