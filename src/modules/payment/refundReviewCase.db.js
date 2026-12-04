@@ -83,3 +83,9 @@ export const updateRefundReviewCase = (id, data, tx = prisma) =>
 
 export const createRefundReviewCaseEvent = (data, tx = prisma) =>
   tx.refundReviewCaseEvent.create({ data });
+
+export const createRefundReviewCaseEventIfMissing = (data, tx = prisma) =>
+  tx.refundReviewCaseEvent.createMany({ data: [data], skipDuplicates: true });
+
+export const lockRefundReviewCase = (id, tx = prisma) =>
+  tx.$queryRaw`SELECT "id" FROM "RefundReviewCase" WHERE "id" = ${id} FOR UPDATE`;
