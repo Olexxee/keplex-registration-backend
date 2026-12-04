@@ -14,25 +14,25 @@ import certificateRouter from "./modules/certificates/certificate.routes.js";
 import siteContentRouter from "./modules/siteContent/siteContent.routes.js";
 import legalDocumentRouter from "./modules/governance/legalDocuments/legalDocument.routes.js";
 import privacyRequestRouter from "./modules/privacyRequests/privacyRequest.routes.js";
-import {globalRateLimiter} from "./middlewares/rateLimitMiddleware.js"
+import { globalRateLimiter } from "./middlewares/rateLimitMiddleware.js";
 import { errorMiddleware } from "./middlewares/errorMiddleware.js";
-
+import { ForbiddenError } from "./classes/errorClasses.js";
 
 const app = express();
 
 app.set("trust proxy", 1);
 
-app.use(helmet({
-  contentSecurityPolicy: {
-    directives: {
-      frameSrc: ["\u0027self\u0027", "https://res.cloudinary.com"],
+app.use(
+  helmet({
+    contentSecurityPolicy: {
+      directives: {
+        frameSrc: ["'self'", "https://res.cloudinary.com"],
+      },
     },
-  },
-}));
+  }),
+);
 
-// ============================================================
 // CORS
-// ============================================================
 
 const configuredFrontendOrigins = (process.env.FRONTEND_URL ?? "")
   .split(",")
@@ -59,7 +59,7 @@ app.use(
       if (allowedOrigins.has(origin)) return callback(null, true);
 
       console.error("[CORS] Blocked origin:", origin);
-      return callback(new Error(`Not allowed by CORS: ${origin}`));
+      return callback(new ForbiddenError("Origin is not allowed."));
     },
     credentials: true,
   }),
@@ -69,7 +69,6 @@ app.use(
 app.use(globalRateLimiter);
 
 // BODY PARSING
-// ============================================================
 
 app.use(
   express.json({
@@ -81,9 +80,7 @@ app.use(
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 
-// ============================================================
 // HEALTH CHECK
-// ============================================================
 
 app.get("/health", (_req, res) => {
   return res.status(200).json({
@@ -93,9 +90,8 @@ app.get("/health", (_req, res) => {
   });
 });
 
-// ============================================================
 // API ROUTES
-// ============================================================
+
 app.use("/api/auth", authRouter);
 app.use("/api/training", trainingRouter);
 app.use("/api/training", trainingMediaRouter);
@@ -109,20 +105,16 @@ app.use("/api/site-content", siteContentRouter);
 app.use("/api/legal-documents", legalDocumentRouter);
 app.use("/api/privacy-requests", privacyRequestRouter);
 
-// ============================================================
 // 404
-// ============================================================
 
-app.use((req, res) => {
+app.use((_req, res) => {
   return res.status(404).json({
     success: false,
-    message: `Route not found: ${req.method} ${req.originalUrl}`,
+    message: "The requested resource could not be found.",
   });
 });
 
-// ============================================================
 // ERROR HANDLER
-// ============================================================
 
 app.use(errorMiddleware);
 

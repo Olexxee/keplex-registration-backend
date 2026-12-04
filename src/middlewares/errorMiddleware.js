@@ -1,13 +1,22 @@
-// src/middlewares/errorMiddleware.js
 import { Prisma } from "@prisma/client";
+import multer from "multer";
 
-// ============================================================================
-// PRISMA ERROR MAPPER
-// ============================================================================
-//
-// Translates the Prisma error codes we actually encounter into HTTP status
-// codes with human-readable messages. Without this, every constraint
-// violation reaches the client as a 500 with a raw stack trace.
+const getOperationalError = (err) => {
+  if (
+    err?.isOperational === true &&
+    Number.isInteger(err.statusCode) &&
+    err.statusCode >= 400 &&
+    err.statusCode <= 599
+  ) {
+    return {
+      statusCode: err.statusCode,
+      message: err.message,
+      details: Array.isArray(err.details) ? err.details : undefined,
+    };
+  }
+
+  return null;
+};
 
 const handlePrismaError = (err) => {
   if (!(err instanceof Prisma.PrismaClientKnownRequestError)) {
@@ -15,62 +24,101 @@ const handlePrismaError = (err) => {
   }
 
   switch (err.code) {
-    case "P2002": {
-      const field = Array.isArray(err.meta?.target)
-        ? err.meta.target.join(", ")
-        : (err.meta?.target ?? "field");
-
+    case "P2002":
       return {
         statusCode: 409,
-        message: `A record with this ${field} already exists.`,
+        message: "A record with these details already exists.",
       };
-    }
-
-    case "P2003": {
-      const field = err.meta?.field_name ?? "related records";
+    case "P2003":
       return {
         statusCode: 409,
-        message: `Cannot complete this action — ${field} still reference it.`,
+        message: "This record cannot be changed because it is linked to other records.",
       };
-    }
-
     case "P2025":
       return {
         statusCode: 404,
-        message: "Record not found.",
+        message: "The requested record could not be found.",
       };
-
     default:
       return null;
   }
 };
 
-// ============================================================================
-// MIDDLEWARE
-// ============================================================================
+const handleUploadError = (err) => {
+  if (!(err instanceof multer.MulterError)) {
+    return null;
+  }
+
+  switch (err.code) {
+    case "LIMIT_FILE_SIZE":
+      return {
+        statusCode: 413,
+        message: "One or more uploaded files exceed the allowed size.",
+      };
+    case "LIMIT_FILE_COUNT":
+    case "LIMIT_UNEXPECTED_FILE":
+    case "LIMIT_FIELD_COUNT":
+    case "LIMIT_PART_COUNT":
+      return {
+        statusCode: 400,
+        message: "The uploaded files do not match the expected upload requirements.",
+      };
+    default:
+      return {
+        statusCode: 400,
+        message: "The uploaded files could not be processed.",
+      };
+  }
+};
+
+const handleBodyParserError = (err) => {
+  if (err?.type === "entity.parse.failed") {
+    return {
+      statusCode: 400,
+      message: "The request contains invalid JSON.",
+    };
+  }
+
+  if (err?.type === "entity.too.large") {
+    return {
+      statusCode: 413,
+      message: "The request body is too large.",
+    };
+  }
+
+  return null;
+};
 
 export const errorMiddleware = (err, req, res, next) => {
-  console.error("========================================");
-  console.error("🔥 ERROR");
-  console.error("Method:", req.method);
-  console.error("URL:", req.originalUrl);
-  console.error("Message:", err.message);
-  console.error("Stack:", err.stack);
-  console.error("========================================");
+  if (res.headersSent) {
+    return next(err);
+  }
 
-  const prismaError = handlePrismaError(err);
+  const mappedError =
+    getOperationalError(err) ||
+    handlePrismaError(err) ||
+    handleUploadError(err) ||
+    handleBodyParserError(err);
 
-  const statusCode = prismaError?.statusCode || err.statusCode || 500;
-
+  const statusCode = mappedError?.statusCode ?? 500;
   const message =
-    prismaError?.message || err.message || "Something went wrong";
+    mappedError?.message ??
+    "An unexpected error occurred. Please try again later.";
+
+  console.error("[API ERROR]", {
+    method: req.method,
+    path: req.originalUrl,
+    statusCode,
+    errorName: err?.name,
+    errorMessage: err?.message,
+    stack: err?.stack,
+  });
 
   return res.status(statusCode).json({
     success: false,
     message,
-    ...(err.details && { details: err.details }),
-    ...(process.env.NODE_ENV === "development" && {
-      stack: err.stack,
-    }),
+    ...(mappedError?.details?.length
+      ? { details: mappedError.details }
+      : {}),
   });
 };
