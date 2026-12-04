@@ -75,7 +75,10 @@ export const handlePaystackWebhook = asyncWrapper(
     const webhookPayment = getPaystackWebhookPayment(req.body);
 
     if (webhookPayment?.type === "PAYMENT") {
-      await paymentService.verifyPayment(webhookPayment.reference);
+      await paymentService.processPaystackChargeWebhook({
+        reference: webhookPayment.reference,
+        payloadHash,
+      });
     } else if (webhookPayment?.type === "REFUND") {
       await paymentService.processPaystackRefundWebhook({
         eventType: webhookPayment.eventType,
