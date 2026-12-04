@@ -106,12 +106,6 @@ export const findRegistrationPayments = (registrationId, tx = prisma) =>
   });
 
 
-export const findLatestRegistrationPayment = (registrationId, tx = prisma) =>
-  tx.payment.findFirst({
-    where: { registrationId },
-    orderBy: { createdAt: "desc" },
-  });
-
 export const findPendingRegistrationPayment = (registrationId, tx = prisma) =>
   tx.payment.findFirst({
     where: { registrationId, status: "PENDING" },
