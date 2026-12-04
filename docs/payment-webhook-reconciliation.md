@@ -1,40 +1,41 @@
 # Paystack payment webhook reconciliation
 
-The payment webhook accepts signed Paystack events and never treats the event
-payload as authoritative financial state.
+The payment webhook accepts signed Paystack events and does not treat event
+payload status as authoritative financial state.
 
-## Supported payment events
+## Supported events
 
-- `charge.success`: extract `data.reference`.
-- `refund.processed`: extract `data.transaction_reference`, which identifies
-  the original transaction being refunded.
+- `charge.success`: extracts `data.reference` and invokes server-side
+  transaction verification.
+- `refund.processed`: extracts `data.transaction_reference` and the refund
+  amount in minor currency units, then invokes refund reconciliation.
 
-Both event types trigger the existing server-to-server transaction verification
-flow. The payment service validates the original reference, amount, and currency
-before applying a transactional state transition. A refund event is not treated
-as a completed reversal until Paystack's transaction verification reports the
-original transaction as reversed.
+The payment service compares the refund amount with the recorded payment amount.
+Only an exact full refund is eligible for the existing full-reversal settlement
+path. Partial refunds are not represented by the current Payment schema and are
+left unchanged for manual reconciliation. This prevents a partial refund from
+incorrectly cancelling an entire registration, workshop booking, or souvenir
+order.
 
 Intermediate or unsuccessful refund events (`refund.pending`,
 `refund.processing`, `refund.needs-attention`, and `refund.failed`) do not
-reverse a payment. A failed refund leaves the original transaction successful.
+reverse a payment.
 
 ## Signature verification
 
-The endpoint verifies the HMAC-SHA512 signature against the exact raw request
-body. It accepts the current `Paystack-Signature` header and retains
-`X-Paystack-Signature` as a compatibility fallback. The webhook secret remains
-server-side.
+The endpoint verifies HMAC-SHA512 against the exact raw request body. It accepts
+`Paystack-Signature` and retains `X-Paystack-Signature` as a compatibility
+fallback. The webhook secret remains server-side.
 
 ## Idempotency and delivery
 
-Paystack may redeliver webhook events. Every supported event is reconciled
-through `verifyPayment`, which uses the same transactional settlement path as
-the customer return flow. Repeated successful events are safe to process.
-Do not add provisioning or email side effects directly to the webhook handler.
+Paystack may redeliver webhook events. Supported events are reconciled through
+the existing server-side verification and transactional settlement flow.
+Repeated successful events do not directly repeat provisioning or email side
+effects in the webhook handler.
 
 ## Operational verification
 
-After deployment, confirm in the Paystack Dashboard that the endpoint receives
-both transaction-success and processed-refund events, and that the endpoint
-returns a 2xx response. Use test mode before enabling live refund notifications.
+After deployment, use Paystack test mode to verify successful transaction and
+processed-refund notifications. Confirm delivery and response status in the
+Paystack Dashboard before relying on live refund notifications.

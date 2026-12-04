@@ -3,20 +3,25 @@ import { UnauthorizedError } from "../../classes/errorClasses.js";
 import { asyncWrapper } from "../../lib/asyncWrapper.js";
 import * as paymentService from "./payment.service.js";
 
-export const getPaystackTransactionReference = (event) => {
+export const getPaystackWebhookPayment = (event) => {
   if (event?.event === "charge.success") {
     const reference = event.data?.reference;
     return typeof reference === "string" && reference.trim()
-      ? reference.trim()
+      ? { type: "PAYMENT", reference: reference.trim() }
       : null;
   }
 
-  // Paystack emits refund.processed when a refund has completed. Its
-  // transaction_reference identifies the original charge to verify.
+  // Paystack's refund event identifies the original transaction. The refund
+  // amount is in the currency's minor unit (kobo for NGN).
   if (event?.event === "refund.processed") {
     const reference = event.data?.transaction_reference;
-    return typeof reference === "string" && reference.trim()
-      ? reference.trim()
+    const amount = Number(event.data?.amount);
+
+    return typeof reference === "string" &&
+      reference.trim() &&
+      Number.isSafeInteger(amount) &&
+      amount > 0
+      ? { type: "REFUND", reference: reference.trim(), amount }
       : null;
   }
 
@@ -31,8 +36,6 @@ export const handlePaystackWebhook = asyncWrapper(
       throw new Error("PAYSTACK_WEBHOOK_SECRET is not configured");
     }
 
-    // Paystack-Signature is the current header. Retain the legacy header
-    // during migration for endpoints that have not yet switched over.
     const signature =
       req.headers["paystack-signature"] ??
       req.headers["x-paystack-signature"];
@@ -60,12 +63,15 @@ export const handlePaystackWebhook = asyncWrapper(
       throw new UnauthorizedError("Invalid Paystack webhook signature");
     }
 
-    const reference = getPaystackTransactionReference(req.body);
+    const webhookPayment = getPaystackWebhookPayment(req.body);
 
-    if (reference) {
-      // Never trust webhook payload status or amount. Fetch the original
-      // transaction from Paystack and use the normal settlement transaction.
-      await paymentService.verifyPayment(reference);
+    if (webhookPayment?.type === "PAYMENT") {
+      await paymentService.verifyPayment(webhookPayment.reference);
+    } else if (webhookPayment?.type === "REFUND") {
+      await paymentService.verifyRefund(
+        webhookPayment.reference,
+        webhookPayment.amount,
+      );
     }
 
     return res.status(200).json({ received: true });

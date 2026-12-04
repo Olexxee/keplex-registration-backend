@@ -1,28 +1,45 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { getPaystackTransactionReference } from "./payment.webhook.js";
+import { getPaystackWebhookPayment } from "./payment.webhook.js";
 
 test("charge.success resolves the original transaction reference", () => {
-  assert.equal(
-    getPaystackTransactionReference({
+  assert.deepEqual(
+    getPaystackWebhookPayment({
       event: "charge.success",
       data: { reference: "KPX-TRN-123" },
     }),
-    "KPX-TRN-123",
+    { type: "PAYMENT", reference: "KPX-TRN-123" },
   );
 });
 
-test("refund.processed resolves its original transaction reference", () => {
-  assert.equal(
-    getPaystackTransactionReference({
+test("refund.processed resolves the original reference and minor-unit amount", () => {
+  assert.deepEqual(
+    getPaystackWebhookPayment({
       event: "refund.processed",
-      data: { transaction_reference: "KPX-TRN-456" },
+      data: {
+        transaction_reference: "KPX-TRN-456",
+        amount: "150000",
+      },
     }),
-    "KPX-TRN-456",
+    { type: "REFUND", reference: "KPX-TRN-456", amount: 150000 },
   );
 });
 
-test("refund events that are not processed do not reverse a payment", () => {
+test("refund events without a valid amount or original reference are ignored", () => {
+  for (const data of [
+    { transaction_reference: "KPX-TRN-789" },
+    { transaction_reference: "KPX-TRN-789", amount: "0" },
+    { transaction_reference: "KPX-TRN-789", amount: "1.5" },
+    { transaction_reference: 123, amount: "10000" },
+  ]) {
+    assert.equal(
+      getPaystackWebhookPayment({ event: "refund.processed", data }),
+      null,
+    );
+  }
+});
+
+test("non-final refund events do not trigger payment reconciliation", () => {
   for (const event of [
     "refund.pending",
     "refund.processing",
@@ -30,29 +47,29 @@ test("refund events that are not processed do not reverse a payment", () => {
     "refund.failed",
   ]) {
     assert.equal(
-      getPaystackTransactionReference({
+      getPaystackWebhookPayment({
         event,
-        data: { transaction_reference: "KPX-TRN-789" },
+        data: { transaction_reference: "KPX-TRN-789", amount: "10000" },
       }),
       null,
     );
   }
 });
 
-test("malformed or unrelated webhook events are ignored", () => {
+test("unrelated and malformed payment events are ignored", () => {
   assert.equal(
-    getPaystackTransactionReference({
+    getPaystackWebhookPayment({
       event: "charge.success",
       data: { reference: 42 },
     }),
     null,
   );
   assert.equal(
-    getPaystackTransactionReference({
+    getPaystackWebhookPayment({
       event: "transfer.reversed",
       data: { reference: "KPX-TRN-999" },
     }),
     null,
   );
-  assert.equal(getPaystackTransactionReference(null), null);
+  assert.equal(getPaystackWebhookPayment(null), null);
 });
