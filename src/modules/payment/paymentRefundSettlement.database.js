@@ -16,7 +16,6 @@ test("processed partial and full refunds update only payment financial state and
   let program;
   let registration;
   let payment;
-  const payloadHashes = [];
 
   try {
     process.env.PAYSTACK_SECRET_KEY = "sk_test_refund_ledger_integration";
@@ -85,7 +84,6 @@ test("processed partial and full refunds update only payment financial state and
       const payloadHash = crypto.createHash("sha256")
         .update(`${suffix}:${refundReference}`)
         .digest("hex");
-      payloadHashes.push(payloadHash);
       return paymentService.processPaystackRefundWebhook({
         eventType: "refund.processed",
         data: {
