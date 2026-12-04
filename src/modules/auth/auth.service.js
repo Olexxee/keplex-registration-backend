@@ -11,8 +11,6 @@ import {
   hashRefreshToken,
 } from "../../config/authTokens.js";
 
-
-
 const sanitizeAdmin = (admin) => ({
   id: admin.id,
   name: admin.name,
@@ -21,14 +19,8 @@ const sanitizeAdmin = (admin) => ({
   active: admin.active,
 });
 
-export const createAdmin = async ({
-  name,
-  email,
-  password,
-  role = "ADMIN",
-}) => {
+export const createAdmin = async ({ name, email, password, role = "ADMIN" }) => {
   const normalizedEmail = email.trim().toLowerCase();
-
   const existingAdmin = await adminDb.findAdminUserByEmail(normalizedEmail);
 
   if (existingAdmin) {
@@ -36,7 +28,6 @@ export const createAdmin = async ({
   }
 
   const passwordHash = await bcrypt.hash(password, 12);
-
   const admin = await adminDb.createAdminUser({
     name: name.trim(),
     email: normalizedEmail,
@@ -49,28 +40,16 @@ export const createAdmin = async ({
 
 export const login = async ({ email, password }) => {
   const normalizedEmail = email.trim().toLowerCase();
-
   const admin = await adminDb.findAdminUserByEmail(normalizedEmail);
 
-  if (!admin) {
-    throw new UnauthorizedError("Invalid email or password");
-  }
-
-  if (!admin.active) {
-    throw new UnauthorizedError("Admin account is disabled");
-  }
+  if (!admin) throw new UnauthorizedError("Invalid email or password");
+  if (!admin.active) throw new UnauthorizedError("Admin account is disabled");
 
   const passwordMatches = await bcrypt.compare(password, admin.passwordHash);
-
-  if (!passwordMatches) {
-    throw new UnauthorizedError("Invalid email or password");
-  }
-
-  const accessToken = generateAccessToken(admin);
+  if (!passwordMatches) throw new UnauthorizedError("Invalid email or password");
 
   const refreshToken = generateRefreshToken();
-
-  await adminDb.createAdminSession({
+  const session = await adminDb.createAdminSession({
     adminUserId: admin.id,
     refreshTokenHash: hashRefreshToken(refreshToken),
     expiresAt: getRefreshTokenExpiry(),
@@ -78,7 +57,7 @@ export const login = async ({ email, password }) => {
 
   return {
     admin: sanitizeAdmin(admin),
-    accessToken,
+    accessToken: generateAccessToken(admin, session.id),
     refreshToken,
   };
 };
@@ -88,58 +67,53 @@ export const refresh = async (refreshToken) => {
     throw new UnauthorizedError("Refresh token is required");
   }
 
-  const tokenHash = hashRefreshToken(refreshToken);
+  const currentTokenHash = hashRefreshToken(refreshToken);
+  const session = await adminDb.findAdminSessionByTokenHash(currentTokenHash);
 
-  const session = await adminDb.findAdminSessionByTokenHash(tokenHash);
+  if (!session) throw new UnauthorizedError("Invalid or already rotated refresh token");
+  if (session.revokedAt) throw new UnauthorizedError("Refresh session has been revoked");
 
-  if (!session) {
-    throw new UnauthorizedError("Invalid refresh token");
-  }
-
-  if (session.revokedAt) {
-    throw new UnauthorizedError("Refresh session has been revoked");
-  }
-
-  if (session.expiresAt <= new Date()) {
+  const now = new Date();
+  if (session.expiresAt <= now) {
     throw new UnauthorizedError("Refresh session has expired");
   }
-
   if (!session.adminUser.active) {
     throw new UnauthorizedError("Admin account is disabled");
   }
 
-  const accessToken = generateAccessToken(session.adminUser);
+  const nextRefreshToken = generateRefreshToken();
+  const rotation = await adminDb.rotateAdminSessionToken({
+    id: session.id,
+    currentTokenHash,
+    nextTokenHash: hashRefreshToken(nextRefreshToken),
+    now,
+  });
+
+  if (rotation.count !== 1) {
+    throw new UnauthorizedError("Refresh token has already been used");
+  }
 
   return {
     admin: sanitizeAdmin(session.adminUser),
-    accessToken,
+    accessToken: generateAccessToken(session.adminUser, session.id),
+    refreshToken: nextRefreshToken,
   };
 };
 
 export const logout = async (refreshToken) => {
-  if (!refreshToken) {
-    return;
-  }
+  if (!refreshToken) return;
 
   const tokenHash = hashRefreshToken(refreshToken);
-
   const session = await adminDb.findAdminSessionByTokenHash(tokenHash);
-
-  if (!session) {
-    return;
-  }
-
-  if (!session.revokedAt) {
+  if (session && !session.revokedAt) {
     await adminDb.revokeAdminSession(session.id);
   }
 };
 
 export const getCurrentAdmin = async (adminId) => {
   const admin = await adminDb.findAdminUserById(adminId);
-
   if (!admin || !admin.active) {
     throw new UnauthorizedError("Admin account is unavailable");
   }
-
   return sanitizeAdmin(admin);
 };
