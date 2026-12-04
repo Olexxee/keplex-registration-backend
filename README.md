@@ -1286,3 +1286,7 @@ The API exposes `/health` for process liveness and `/ready` for PostgreSQL readi
 ## Paystack webhook receipt reconciliation
 
 Signed Paystack webhook receipts are deduplicated by the SHA-256 hash of the exact raw request body. Charge-success events are persisted before provider verification and marked processed only after settlement succeeds. See [the webhook reconciliation runbook](docs/paystack-webhook-reconciliation.md) for retry and operational checks.
+
+## Email outbox operations
+
+The embedded email worker uses bounded exponential retries, classifies permanent provider 4xx failures separately from transient failures, and redacts provider response bodies from delivery failure summaries. Queue inspection and recovery guidance is documented in [the email outbox operations runbook](docs/email-outbox-operations.md).
