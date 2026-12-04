@@ -18,6 +18,8 @@ import privacyRequestRouter from "./modules/privacyRequests/privacyRequest.route
 import { globalRateLimiter } from "./middlewares/rateLimitMiddleware.js";
 import { errorMiddleware } from "./middlewares/errorMiddleware.js";
 import { ForbiddenError } from "./classes/errorClasses.js";
+import { allowedOrigins } from "./config/allowedOrigins.js";
+import { csrfProtection } from "./middlewares/csrfProtection.js";
 
 const app = express();
 
@@ -34,20 +36,6 @@ app.use(
 );
 
 // CORS
-
-const configuredFrontendOrigins = (process.env.FRONTEND_URL ?? "")
-  .split(",")
-  .map((origin) => origin.trim().replace(/\/+$/, ""))
-  .filter(Boolean);
-
-const allowedOrigins = new Set([
-  ...configuredFrontendOrigins,
-  "https://kpxacademy.com.ng",
-  "https://www.kpxacademy.com.ng",
-  "https://keplexregistration.vercel.app",
-  "http://localhost:5173",
-  "http://127.0.0.1:5173",
-]);
 
 console.log("[CORS] Allowed origins:", [...allowedOrigins]);
 
@@ -80,6 +68,7 @@ app.use(
 );
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
+app.use(csrfProtection);
 
 // HEALTH CHECK
 

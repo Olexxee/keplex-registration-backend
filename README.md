@@ -1276,3 +1276,8 @@ Privacy request intake and manual case workflow are documented in [Phase 05](doc
 
 
 The privacy request backend and UI pass CI and provide case intake and manual identity review only; they do not automatically export or erase personal data. See [Phase 05](docs/privacy-governance/phase-05-privacy-requests.md).
+
+
+## Administrator authentication security
+
+Refresh-token rotation, durable token-family replay detection, and live session checks for protected access tokens are implemented in the current auth-hardening branch. The database migration backfills existing active refresh-token hashes; apply it before deploying the backend release. The frontend single-flight refresh handler is a deployment dependency. Cookie-authenticated mutations now enforce the shared trusted-Origin / Referer allowlist; route-specific login rate limiting remains outstanding. See [administrator session security](docs/admin-auth-session-security.md).

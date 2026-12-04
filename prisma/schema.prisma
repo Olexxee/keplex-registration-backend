@@ -48,6 +48,7 @@ model AdminSession {
 
   adminUserId String
 
+  // Hash of the currently active refresh token, retained for conditional rotation.
   refreshTokenHash String @unique
 
   expiresAt DateTime
@@ -57,10 +58,24 @@ model AdminSession {
   updatedAt DateTime @updatedAt
 
   adminUser AdminUser @relation(fields: [adminUserId], references: [id], onDelete: Cascade)
+  refreshTokens AdminRefreshToken[]
 
   @@index([adminUserId])
   @@index([expiresAt])
   @@index([revokedAt])
+}
+
+model AdminRefreshToken {
+  id String @id @default(cuid())
+  adminSessionId String
+  tokenHash String @unique
+  usedAt DateTime?
+  createdAt DateTime @default(now())
+
+  adminSession AdminSession @relation(fields: [adminSessionId], references: [id], onDelete: Cascade)
+
+  @@index([adminSessionId, createdAt])
+  @@index([usedAt])
 }
 
 // ────────────────────────────────────────────────────────────

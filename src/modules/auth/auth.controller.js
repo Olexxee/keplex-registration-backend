@@ -2,8 +2,6 @@ import * as authService from "./auth.service.js";
 import { asyncWrapper } from "../../lib/asyncWrapper.js";
 import { authConfig } from "../../config/auth.js";
 
-
-
 const accessCookieOptions = {
   httpOnly: true,
   secure: authConfig.cookieSecure,
@@ -20,7 +18,6 @@ const refreshCookieOptions = {
 
 const setAuthCookies = (res, { accessToken, refreshToken }) => {
   res.cookie(authConfig.accessCookieName, accessToken, accessCookieOptions);
-
   res.cookie(authConfig.refreshCookieName, refreshToken, {
     ...refreshCookieOptions,
     maxAge: 30 * 24 * 60 * 60 * 1000,
@@ -29,7 +26,6 @@ const setAuthCookies = (res, { accessToken, refreshToken }) => {
 
 const clearAuthCookies = (res) => {
   res.clearCookie(authConfig.accessCookieName, accessCookieOptions);
-
   res.clearCookie(authConfig.refreshCookieName, refreshCookieOptions);
 };
 
@@ -43,53 +39,33 @@ export const login = asyncWrapper(async (req, res) => {
 
   return res.json({
     success: true,
-    data: {
-      admin: result.admin,
-      accessToken: result.accessToken,
-    },
+    data: { admin: result.admin, accessToken: result.accessToken },
   });
 });
 
 export const refresh = asyncWrapper(async (req, res) => {
   const refreshToken = req.cookies?.[authConfig.refreshCookieName];
-
   const result = await authService.refresh(refreshToken);
 
-  res.cookie(
-    authConfig.accessCookieName,
-    result.accessToken,
-    accessCookieOptions,
-  );
+  setAuthCookies(res, result);
 
   return res.json({
     success: true,
-    data: {
-      admin: result.admin,
-      accessToken: result.accessToken,
-    },
+    data: { admin: result.admin, accessToken: result.accessToken },
   });
 });
 
 export const logout = asyncWrapper(async (req, res) => {
   const refreshToken = req.cookies?.[authConfig.refreshCookieName];
-
   await authService.logout(refreshToken);
-
   clearAuthCookies(res);
 
-  return res.json({
-    success: true,
-    message: "Logged out successfully",
-  });
+  return res.json({ success: true, message: "Logged out successfully" });
 });
 
 export const me = asyncWrapper(async (req, res) => {
   const admin = await authService.getCurrentAdmin(req.user.id);
-
-  return res.json({
-    success: true,
-    data: admin,
-  });
+  return res.json({ success: true, data: admin });
 });
 
 export const createAdmin = asyncWrapper(async (req, res) => {
@@ -100,8 +76,5 @@ export const createAdmin = asyncWrapper(async (req, res) => {
     role: req.body.role,
   });
 
-  return res.status(201).json({
-    success: true,
-    data: admin,
-  });
+  return res.status(201).json({ success: true, data: admin });
 });
