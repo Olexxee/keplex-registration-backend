@@ -131,3 +131,8 @@ export const upsertPaymentRefundByReference = (reference, create, update, tx = p
     create,
     update,
   });
+
+
+// Serialize refund aggregate reads/writes for a payment inside the caller's transaction.
+export const lockPaymentRefundAggregate = (paymentId, tx = prisma) =>
+  tx.$queryRaw`SELECT "id" FROM "Payment" WHERE "id" = ${paymentId} FOR UPDATE`;
