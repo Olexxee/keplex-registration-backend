@@ -431,7 +431,7 @@ The API uses global rate limiting to restrict excessive requests.
 Current configuration:
 
 ```text
-10 requests / minute / IP
+20 requests / minute / IP
 ```
 
 The limiter is applied at the Express application level rather than individually to every route.
