@@ -1295,3 +1295,8 @@ The admin-only `GET /api/notifications/admin/email-outbox/summary` endpoint prov
 ## Production release and rollback
 
 Production releases, manual Prisma migration handling, post-deploy verification and application/database rollback boundaries are documented in [the production release and rollback runbook](docs/production-release-rollback.md). Render auto-deploys commits to `main`, but its current service configuration does not run database migrations automatically.
+
+
+## Paystack webhook operations
+
+The admin-only `GET /api/payments/admin/webhook-operations` endpoint provides read-only receipt counts, processing-state summaries and the latest 50 webhook events, including safe payment/refund links and review-case status. It never exposes raw payloads, payload hashes, provider secrets or raw processing errors, and it cannot retry events or mutate payment/fulfilment state. See [the Paystack webhook operations runbook](docs/paystack-webhook-operations.md).
