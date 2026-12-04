@@ -873,13 +873,14 @@ export const processPaystackRefundWebhook = async ({ eventType, data, payloadHas
       const refundBecameProcessed = normalizedStatus === "PROCESSED"
         && existingRefund?.status !== "PROCESSED";
 
+      let effectivePaymentStatus = lockedPayment.status;
       if (aggregatePaymentStatus
         && ["SUCCESS", "REVERSED", "PARTIALLY_REFUNDED", "REFUNDED"].includes(lockedPayment.status)) {
-        const nextPaymentStatus = lockedPayment.status === "REFUNDED"
+        effectivePaymentStatus = lockedPayment.status === "REFUNDED"
           ? "REFUNDED"
           : aggregatePaymentStatus;
-        if (nextPaymentStatus !== lockedPayment.status) {
-          await paymentDb.updatePayment(lockedPayment.id, { status: nextPaymentStatus }, tx);
+        if (effectivePaymentStatus !== lockedPayment.status) {
+          await paymentDb.updatePayment(lockedPayment.id, { status: effectivePaymentStatus }, tx);
         }
       }
 
@@ -901,7 +902,7 @@ export const processPaystackRefundWebhook = async ({ eventType, data, payloadHas
             processedRefundAmount: toMajorUnitsString(processedTotalMinor),
             currency: lockedPayment.currency,
             paymentStatusBeforeRefund: lockedPayment.status,
-            paymentStatusAfterRefund: aggregatePaymentStatus,
+            paymentStatusAfterRefund: effectivePaymentStatus,
             registrationId: lockedPayment.registrationId,
             registrationStatus: lockedPayment.registration?.status ?? null,
             workshopBookingId: lockedPayment.workshopBookingId,
