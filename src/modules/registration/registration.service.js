@@ -10,6 +10,7 @@ import {
 } from "../../classes/errorClasses.js";
 import * as registrationDb from "./registration.db.js";
 import { getRegistrationCancellationOutcome } from "./registrationLifecycle.js";
+import { getRegistrationPaymentBlocker } from "./registrationReentryPolicy.js";
 
 const normalizeEmail = (email) => email.trim().toLowerCase();
 
@@ -31,21 +32,6 @@ const ensureProgramCanAcceptRegistration = (program) => {
     throw new BadRequestError(
       "Registration for this training program has closed",
     );
-  }
-};
-
-const ensureCapacityAvailable = async (trainingProgramId, capacity, tx) => {
-  if (capacity === null || capacity === undefined) {
-    return;
-  }
-
-  const reservedCount = await registrationDb.countCapacityReservingRegistrations(
-    trainingProgramId,
-    tx,
-  );
-
-  if (reservedCount >= capacity) {
-    throw new BadRequestError("This training program is already full");
   }
 };
 
@@ -139,6 +125,10 @@ export const prepareRegistration = async ({
     const program = await tx.trainingProgram.findUnique({ where: { id: trainingProgramId } });
     ensureProgramCanAcceptRegistration(program);
 
+    // Serialize registration creation for this programme/email pair. This is
+    // identity-level concurrency control, not a seat reservation.
+    await registrationDb.lockRegistrationIdentity(trainingProgramId, normalizedEmail, tx);
+
     let registration = await registrationDb.findRegistrationByProgramAndEmail(
       trainingProgramId,
       normalizedEmail,
@@ -148,37 +138,27 @@ export const prepareRegistration = async ({
     if (registration?.status === "PAID") {
       throw new ConflictError("You are already registered for this training program");
     }
-    if (registration?.status === "CANCELLED" || registration?.status === "EXPIRED") {
-      throw new ConflictError("This registration cannot be reused");
+
+    const history = await registrationDb.findRegistrationHistoryByProgramAndEmail(
+      trainingProgramId,
+      normalizedEmail,
+      tx,
+    );
+    const paymentBlocker = getRegistrationPaymentBlocker(history, registration?.id);
+    if (paymentBlocker) {
+      const message = paymentBlocker.status === "PENDING"
+        ? `A previous payment is still unresolved (reference ${paymentBlocker.reference}). Do not pay again. Contact KPX Academy to reconcile it before registering again.`
+        : `A previous payment for this programme requires administrative review (reference ${paymentBlocker.reference}). Contact KPX Academy before starting another checkout.`;
+      throw new ConflictError(message);
     }
 
     if (!registration) {
-      // Lock before the final existence/capacity check. Re-checking after the
-      // lock is essential: another checkout for the same email may have
-      // created the unique registration while this transaction was waiting.
-      await registrationDb.lockTrainingProgramCapacity(trainingProgramId, tx);
-      registration = await registrationDb.findRegistrationByProgramAndEmail(
+      registration = await registrationDb.createRegistration({
+        name: normalizedName,
+        email: normalizedEmail,
         trainingProgramId,
-        normalizedEmail,
-        tx,
-      );
-
-      if (registration?.status === "PAID") {
-        throw new ConflictError("You are already registered for this training program");
-      }
-      if (registration?.status === "CANCELLED" || registration?.status === "EXPIRED") {
-        throw new ConflictError("This registration cannot be reused");
-      }
-
-      if (!registration) {
-        await ensureCapacityAvailable(trainingProgramId, program.capacity, tx);
-        registration = await registrationDb.createRegistration({
-          name: normalizedName,
-          email: normalizedEmail,
-          trainingProgramId,
-          status: "PENDING",
-        }, tx);
-      }
+        status: "PENDING",
+      }, tx);
     }
 
     let ageAssessment = await registrationDb.findAgeAssessment(registration.id, tx);

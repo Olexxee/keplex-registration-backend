@@ -91,8 +91,10 @@ jobs:
         run: node --test src/modules/governance/governance.schema.database.js
       - name: Test guardian registration and payment gate
         run: node --test src/modules/registration/guardian-registration.database.js
-      - name: Test concurrent registration capacity reservations
-        run: node --test src/modules/registration/registrationCapacity.database.js
+      - name: Test registration re-entry policy
+        run: node --test src/modules/registration/registrationReentryPolicy.test.js
+      - name: Test active registration uniqueness and identity locking
+        run: node --test src/modules/registration/registrationReentry.database.js
       - name: Test Paystack refund aggregate concurrency and financial invariants
         run: node --test src/modules/payment/paymentRefund.database.js
       - name: Test refund review case workflow and immutable history

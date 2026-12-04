@@ -38,6 +38,9 @@ const registrationInclude = {
       status: true,
       paidAt: true,
       createdAt: true,
+      refundReviewCases: {
+        select: { status: true },
+      },
     },
     orderBy: {
       createdAt: "desc",
@@ -59,21 +62,32 @@ export const findRegistrationById = async (id, tx = prisma) => {
   });
 };
 
+export const lockRegistrationIdentity = (trainingProgramId, email, tx = prisma) =>
+  tx.$queryRaw`WITH acquired AS MATERIALIZED (SELECT pg_advisory_xact_lock(hashtext(${trainingProgramId}), hashtext(${email}))) SELECT 1::int AS locked FROM acquired`;
+
 export const findRegistrationByProgramAndEmail = async (
   trainingProgramId,
   email,
   tx = prisma,
-) => {
-  return tx.registration.findUnique({
-    where: {
-      trainingProgramId_email: {
-        trainingProgramId,
-        email,
-      },
-    },
-    include: registrationInclude,
-  });
-};
+) => tx.registration.findFirst({
+  where: {
+    trainingProgramId,
+    email,
+    status: { in: ["PENDING", "PAID"] },
+  },
+  orderBy: { createdAt: "desc" },
+  include: registrationInclude,
+});
+
+export const findRegistrationHistoryByProgramAndEmail = (
+  trainingProgramId,
+  email,
+  tx = prisma,
+) => tx.registration.findMany({
+  where: { trainingProgramId, email },
+  orderBy: { createdAt: "desc" },
+  include: registrationInclude,
+});
 
 export const findRegistrationByPaymentReference = async (
   reference,
@@ -103,17 +117,6 @@ export const updateRegistrationIfStatus = (id, status, data, tx = prisma) =>
   tx.registration.updateMany({
     where: { id, status },
     data,
-  });
-
-export const lockTrainingProgramCapacity = (trainingProgramId, tx = prisma) =>
-  tx.$queryRaw`SELECT "id" FROM "TrainingProgram" WHERE "id" = ${trainingProgramId} FOR UPDATE`;
-
-export const countCapacityReservingRegistrations = (trainingProgramId, tx = prisma) =>
-  tx.registration.count({
-    where: {
-      trainingProgramId,
-      status: { in: ["PENDING", "PAID"] },
-    },
   });
 
 export const countRegistrations = async (where = {}, tx = prisma) => {
