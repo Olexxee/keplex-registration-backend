@@ -2,8 +2,6 @@ import * as authService from "./auth.service.js";
 import { asyncWrapper } from "../../lib/asyncWrapper.js";
 import { authConfig } from "../../config/auth.js";
 
-
-
 const accessCookieOptions = {
   httpOnly: true,
   secure: authConfig.cookieSecure,
@@ -21,15 +19,16 @@ const refreshCookieOptions = {
 const setAuthCookies = (res, { accessToken, refreshToken }) => {
   res.cookie(authConfig.accessCookieName, accessToken, accessCookieOptions);
 
-  res.cookie(authConfig.refreshCookieName, refreshToken, {
-    ...refreshCookieOptions,
-    maxAge: 30 * 24 * 60 * 60 * 1000,
-  });
+  if (refreshToken) {
+    res.cookie(authConfig.refreshCookieName, refreshToken, {
+      ...refreshCookieOptions,
+      maxAge: 30 * 24 * 60 * 60 * 1000,
+    });
+  }
 };
 
 const clearAuthCookies = (res) => {
   res.clearCookie(authConfig.accessCookieName, accessCookieOptions);
-
   res.clearCookie(authConfig.refreshCookieName, refreshCookieOptions);
 };
 
@@ -52,14 +51,9 @@ export const login = asyncWrapper(async (req, res) => {
 
 export const refresh = asyncWrapper(async (req, res) => {
   const refreshToken = req.cookies?.[authConfig.refreshCookieName];
-
   const result = await authService.refresh(refreshToken);
 
-  res.cookie(
-    authConfig.accessCookieName,
-    result.accessToken,
-    accessCookieOptions,
-  );
+  setAuthCookies(res, result);
 
   return res.json({
     success: true,
@@ -74,7 +68,6 @@ export const logout = asyncWrapper(async (req, res) => {
   const refreshToken = req.cookies?.[authConfig.refreshCookieName];
 
   await authService.logout(refreshToken);
-
   clearAuthCookies(res);
 
   return res.json({
