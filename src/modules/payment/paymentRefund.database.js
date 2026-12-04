@@ -8,14 +8,35 @@ after(async () => {
   await prisma.$disconnect();
 });
 
-const createPayment = (suffix) => prisma.payment.create({
-  data: {
-    reference: `REFUND-AGGREGATE-${suffix}`,
-    amount: "100.00",
-    currency: "NGN",
-    status: "SUCCESS",
-  },
-});
+const createPayment = async (suffix) => {
+  const program = await prisma.trainingProgram.create({
+    data: {
+      title: "Refund Aggregate Integration",
+      slug: `refund-aggregate-${suffix}`,
+      price: "100.00",
+      currency: "NGN",
+      active: true,
+    },
+  });
+  const registration = await prisma.registration.create({
+    data: {
+      name: "Refund Test Student",
+      email: `refund-${suffix}@example.invalid`,
+      trainingProgramId: program.id,
+      status: "PAID",
+    },
+  });
+  const payment = await prisma.payment.create({
+    data: {
+      registrationId: registration.id,
+      reference: `REFUND-AGGREGATE-${suffix}`,
+      amount: "100.00",
+      currency: "NGN",
+      status: "SUCCESS",
+    },
+  });
+  return { payment, registration, program };
+};
 
 const createRefund = (paymentId, reference, amount, status) => prisma.paymentRefund.create({
   data: {
@@ -36,7 +57,7 @@ const processedRefundTotalMinor = async (tx, paymentId) => {
 };
 
 test("concurrent processed partial refunds serialize and cannot over-refund a payment", async () => {
-  const payment = await createPayment(crypto.randomUUID());
+  const { payment, registration, program } = await createPayment(crypto.randomUUID());
   try {
     const applyRefund = (reference) => prisma.$transaction(async (tx) => {
       await paymentDb.lockPaymentRefundAggregate(payment.id, tx);
@@ -68,11 +89,13 @@ test("concurrent processed partial refunds serialize and cannot over-refund a pa
   } finally {
     await prisma.paymentRefund.deleteMany({ where: { paymentId: payment.id } });
     await prisma.payment.delete({ where: { id: payment.id } });
+    await prisma.registration.delete({ where: { id: registration.id } });
+    await prisma.trainingProgram.delete({ where: { id: program.id } });
   }
 });
 
 test("failed refunds are excluded from the processed aggregate and partial refunds preserve payment status", async () => {
-  const payment = await createPayment(crypto.randomUUID());
+  const { payment, registration, program } = await createPayment(crypto.randomUUID());
   try {
     await createRefund(payment.id, `processed-${crypto.randomUUID()}`, 40, "PROCESSED");
     await createRefund(payment.id, `failed-${crypto.randomUUID()}`, 90, "FAILED");
@@ -98,5 +121,7 @@ test("failed refunds are excluded from the processed aggregate and partial refun
   } finally {
     await prisma.paymentRefund.deleteMany({ where: { paymentId: payment.id } });
     await prisma.payment.delete({ where: { id: payment.id } });
+    await prisma.registration.delete({ where: { id: registration.id } });
+    await prisma.trainingProgram.delete({ where: { id: program.id } });
   }
 });
