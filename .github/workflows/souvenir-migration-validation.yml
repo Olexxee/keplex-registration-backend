@@ -11,6 +11,9 @@ on:
       - feat/retention-governance
     paths:
       - "prisma/**"
+      - "src/modules/auth/**"
+      - "src/middlewares/authMiddleware.js"
+      - "src/config/authTokens.js"
       - "src/modules/souvenirs/**"
       - "src/modules/registration/**"
       - "src/modules/payment/**"
@@ -23,11 +26,15 @@ on:
     branches: [main, feature/souvenir-pricing-schema-v1, feature/souvenir-pricing-schedule-api, feat/privacy-governance-schema, feat/guardian-registration-enforcement, feat/legal-document-governance, feat/privacy-request-workflow, feat/retention-governance]
     paths:
       - "prisma/**"
+      - "src/modules/auth/**"
+      - "src/middlewares/authMiddleware.js"
+      - "src/config/authTokens.js"
       - "src/modules/souvenirs/**"
       - "src/modules/registration/**"
       - "src/modules/payment/**"
       - "src/modules/notifications/**"
       - "src/modules/governance/**"
+      - "src/modules/privacyRequests/**"
       - "docs/privacy-governance/**"
       - ".github/workflows/souvenir-migration-validation.yml"
 
@@ -72,6 +79,8 @@ jobs:
         run: npx prisma migrate deploy
       - name: Confirm migration state
         run: npx prisma migrate status
+      - name: Test admin refresh rotation and live session revocation
+        run: node --test src/modules/auth/authSession.security.database.js
       - name: Test schedule transactions and database constraints
         run: node --test src/modules/souvenirs/souvenir.schedule.database.js
       - name: Test privacy governance constraints and evidence immutability
