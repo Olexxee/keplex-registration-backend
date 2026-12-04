@@ -53,9 +53,11 @@ test("refresh rotates atomically and logout invalidates already-issued access to
       (await prisma.adminSession.findUnique({ where: { id: initialSession.id } })).refreshTokenHash,
       hashRefreshToken(refreshed.refreshToken),
     );
-    await assert.rejects(authService.refresh(loggedIn.refreshToken));
-
-    await authService.logout(refreshed.refreshToken);
+    await assert.rejects(authService.refresh(loggedIn.refreshToken), /reuse detected/);
+    const revokedSession = await prisma.adminSession.findUnique({
+      where: { id: initialSession.id },
+    });
+    assert.ok(revokedSession.revokedAt);
     await assert.rejects(authenticate(refreshed.accessToken));
   } finally {
     await prisma.adminSession.deleteMany({ where: { adminUserId: admin.id } });
@@ -82,6 +84,7 @@ test("concurrent refresh attempts consume the old token at most once", async () 
       where: { adminUserId: admin.id },
     });
     assert.ok(session);
+    assert.ok(session.revokedAt, "a concurrent replay must revoke the session");
     assert.equal(
       session.refreshTokenHash,
       hashRefreshToken(fulfilled[0].value.refreshToken),
