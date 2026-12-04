@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Refund webhook exceptions must be visible to an operator and must not be silently treated as successful reconciliation. The refund review case workflow records unresolved provider/payment mismatches and provides an authenticated admin queue.
+Refund webhook exceptions and processed refunds requiring downstream decisions must be visible to an operator. The review-case workflow records unresolved provider/payment mismatches and downstream operational decisions. It does not initiate refunds or automatically change enrolment, workshop, souvenir, production, fulfilment, or customer-access state.
 
 ## Case creation
 
@@ -14,7 +14,11 @@ The webhook processor opens an idempotent case linked to the source `PaystackWeb
 - Provider refund identity, transaction, amount, currency, or terminal-state mismatches
 - Cumulative processed refunds exceeding the original payment
 
-A source webhook event can open at most one review case. Case creation is idempotent by `sourceWebhookEventId`. The case event `CASE_OPENED` is also deduplicated.
+The settlement workflow also opens a downstream review case for each newly processed refund:
+- `PARTIAL_REFUND_DOWNSTREAM_REVIEW`
+- `FULL_REFUND_DOWNSTREAM_REVIEW`
+
+A source webhook event can open at most one exception review case. Case creation is idempotent by `sourceWebhookEventId`; the initial `CASE_OPENED` event is deduplicated as well. Downstream review cases are associated with the processed refund and its source webhook event.
 
 The case stores normalized diagnostic facts only. Do not store raw webhook bodies, customer objects, access tokens, or payment credentials.
 
@@ -38,6 +42,17 @@ List filters:
 
 Updates require a non-empty `reason`. Moving a case to `IN_REVIEW` requires an active admin assignee. Resolving or dismissing requires a resolution note.
 
+## Admin workspace
+
+The KPX Academy admin workspace is available at `/admin/refund-review-cases` and provides:
+- Status, reason-code, and payment-ID filters
+- Paginated case list and case detail
+- Payment, refund, webhook and reconciliation-error evidence
+- Case event timeline
+- Assignment and guarded status/resolution controls
+
+The current assignment control accepts an admin user ID. The backend validates that the account exists and is active; the interface does not yet provide an admin directory picker.
+
 ## State machine
 
 - `OPEN` → `IN_REVIEW` or `DISMISSED`
@@ -46,11 +61,19 @@ Updates require a non-empty `reason`. Moving a case to `IN_REVIEW` requires an a
 
 Every admin update appends a `RefundReviewCaseEvent` and a general `AdminAuditEvent` in the same database transaction. Case events are protected by database triggers against update and delete. Case updates lock the case row to serialize concurrent decisions.
 
-## Operator controls and non-goals
+## Financial and operational boundaries
 
+- Paystack refund resources, not transaction verification responses, are authoritative for refund lifecycle status.
+- Only `PROCESSED` refund resources contribute to the cumulative completed-refund total.
+- A partial cumulative refund sets the parent payment to `PARTIALLY_REFUNDED`; a cumulative total equal to the original payment sets it to `REFUNDED`.
+- A processed refund opens a downstream review case. It does not itself cancel a registration, reopen a checkout, cancel a workshop, change a souvenir order, stop production, or revoke customer access.
+- A transaction-level `reversed` result without a processed refund resource marks the payment `REVERSED` and flags linked operational records for review; it does not automatically roll back fulfilment.
 - A review case is not a refund instruction. Admin endpoints do not initiate, retry, cancel, or alter a Paystack refund.
-- A case resolution does not mutate the parent `Payment`, registration, workshop booking, or souvenir order.
-- Do not mark a case resolved solely because a webhook was received. Confirm the Paystack refund resource and related financial records first.
-- Partial refunds do not mark a parent payment `REVERSED`.
-- Full-refund parent/domain reconciliation remains a separate implementation phase.
-- No production refund or payment test should be initiated to exercise this workflow; use the PostgreSQL integration suite.
+- Case resolution records an administrative decision only. It does not mutate the parent `Payment`, registration, workshop booking, souvenir order, production, fulfilment, or customer access.
+- Do not resolve a case from webhook receipt alone. Confirm the authoritative Paystack refund resource and reconcile the related financial records first.
+
+## Validation and production safety
+
+The PostgreSQL migration integration workflow runs `src/modules/payment/refundReviewCase.database.js` against an isolated database. It covers idempotent case creation, assignment, guarded resolution, append-only event history, and webhook exceptions.
+
+Do not create production test payments or initiate provider refunds to exercise this workflow. Use the isolated PostgreSQL integration suite and synthetic records.
