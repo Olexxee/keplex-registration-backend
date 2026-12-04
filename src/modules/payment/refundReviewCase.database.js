@@ -66,7 +66,7 @@ test("refund review cases are idempotent, assigned, resolved and append-only", a
       assignedAdminId: null,
       reason: "Attempting to modify a terminal case",
     }, { id: admin.id, role: "ADMIN" }),
-    /terminal refund review cases are immutable/i,
+    /resolved or dismissed refund review cases are immutable/i,
   );
 
   const event = await prisma.refundReviewCaseEvent.findFirst({ where: { caseId: first.id } });
