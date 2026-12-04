@@ -180,7 +180,7 @@ model Registration {
   consentEvents          ConsentEvent[]
   privacyRequests        PrivacyRequest[]
 
-  @@unique([trainingProgramId, email])
+  @@index([trainingProgramId, email])
   @@index([email])
   @@index([status, createdAt])
 }
