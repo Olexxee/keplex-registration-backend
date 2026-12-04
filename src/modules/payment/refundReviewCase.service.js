@@ -88,6 +88,10 @@ export const updateAdminRefundReviewCase = async (id, data, actor) => prisma.$tr
   const existing = await db.findRefundReviewCaseById(id, tx);
   if (!existing) throw new NotFoundError("Refund review case not found");
 
+  if (["RESOLVED", "DISMISSED"].includes(existing.status)) {
+    throw new ConflictError("Resolved or dismissed refund review cases are immutable");
+  }
+
   const nextStatus = data.status ?? existing.status;
   if (nextStatus !== existing.status && !allowedTransitions[existing.status].includes(nextStatus)) {
     throw new ConflictError(`Refund review case cannot move from ${existing.status} to ${nextStatus}`);
