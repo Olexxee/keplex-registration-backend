@@ -30,4 +30,5 @@ This phase introduces the persistence and webhook-reconciliation foundation for 
 - Persist the signed-body fingerprint before acknowledging; unprocessed events remain retryable.
 - If an early event lacks `refund_reference`, persist it as a manual-reconciliation exception rather than inventing an identity.
 - Reconcile amounts and currencies against the provider resource and enforce cumulative processed-refund limits in minor units.
+- Lock the parent payment row inside the refund database transaction before reading/updating the aggregate, serializing concurrent refunds for the same payment and preventing race-condition over-refunds.
 - Durable manual-review case management and admin search/detail/review endpoints remain a separate phase.
