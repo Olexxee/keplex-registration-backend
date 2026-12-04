@@ -11,14 +11,12 @@
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate deploy",
     "prisma:studio": "prisma studio",
-    "test": "node --test src/middlewares/*.test.js src/modules/payment/*.test.js src/modules/souvenirs/*.test.js src/modules/training/*.test.js src/modules/notifications/*.test.js src/modules/siteContent/*.test.js src/modules/workshops/*.test.js src/modules/certificates/*.test.js src/modules/registration/*.test.js src/modules/governance/legalDocuments/*.test.js src/modules/privacyRequests/*.test.js"
+    "test": "node --test src/middlewares/*.test.js src/health/*.test.js src/modules/payment/*.test.js src/modules/souvenirs/*.test.js src/modules/training/*.test.js src/modules/notifications/*.test.js src/modules/siteContent/*.test.js src/modules/workshops/*.test.js src/modules/certificates/*.test.js src/modules/registration/*.test.js src/modules/governance/legalDocuments/*.test.js src/modules/privacyRequests/*.test.js"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
-  "engines": {
-    "node": "22.x"
-  },
+  "engines": { "node": "22.x" },
   "dependencies": {
     "@prisma/client": "^6.19.3",
     "bcryptjs": "^3.0.3",
