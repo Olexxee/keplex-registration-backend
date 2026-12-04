@@ -21,12 +21,12 @@ export const openSystemRefundReviewCase = async ({
   reasonCode,
   summary,
   details = null,
-}) => {
+}, transaction = null) => {
   if (!sourceWebhookEventId) {
     throw new BadRequestError("A source webhook event is required for an automated refund review case");
   }
 
-  return prisma.$transaction(async (tx) => {
+  const persist = async (tx) => {
     const existing = await db.findRefundReviewCaseBySourceEvent(sourceWebhookEventId, tx);
     const reviewCase = await db.upsertRefundReviewCaseBySourceEvent(sourceWebhookEventId, {
       sourceWebhookEventId,
@@ -50,7 +50,9 @@ export const openSystemRefundReviewCase = async ({
     }
 
     return reviewCase;
-  });
+  };
+
+  return transaction ? persist(transaction) : prisma.$transaction(persist);
 };
 
 export const listAdminRefundReviewCases = async ({
