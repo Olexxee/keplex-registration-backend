@@ -1,3 +1,5 @@
+import { createEmailProviderError } from "../notifications/emailOutbox.errors.js";
+
 import { randomUUID } from "node:crypto";
 
 const RESEND_URL = "https://api.resend.com/emails";
@@ -22,18 +24,15 @@ const getConfig = () => {
   return { apiKey, from, replyTo };
 };
 
-// Resend returns JSON like {"message": "...", "name": "validation_error", "statusCode": 403}.
-// Turn it into a short readable message for the admin UI.
-const readProviderError = async (response) => {
+// Keep only the provider's machine-readable error name. The response
+// message can contain recipient details or other data and is not persisted.
+const readProviderErrorCode = async (response) => {
   const raw = await response.text();
   try {
     const parsed = JSON.parse(raw);
-    return {
-      name: parsed.name || null,
-      message: parsed.message || raw,
-    };
+    return typeof parsed.name === "string" ? parsed.name : null;
   } catch {
-    return { name: null, message: raw };
+    return null;
   }
 };
 
@@ -105,7 +104,7 @@ export const sendCertificateEmail = async ({ certificate, pdfBuffer, idempotency
       });
     } catch (networkError) {
       // Timeout or network failure: retry.
-      lastError = new Error(`Certificate email failed (network): ${networkError.message}`);
+      lastError = new Error("Certificate email network failure");
       lastError.retryable = true;
       if (attempt < MAX_ATTEMPTS) {
         await sleep(500 * 2 ** (attempt - 1));
@@ -119,19 +118,12 @@ export const sendCertificateEmail = async ({ certificate, pdfBuffer, idempotency
       return response.json();
     }
 
-    const providerError = await readProviderError(response);
-    const detail = providerError.name
-      ? `${providerError.name}: ${providerError.message}`
-      : providerError.message;
+    const providerCode = await readProviderErrorCode(response);
+    lastError = createEmailProviderError(response.status, providerCode);
 
-    lastError = new Error(`Certificate email failed (${response.status}): ${detail.slice(0, 500)}`);
-    lastError.status = response.status;
-    lastError.code = providerError.name;
-
-    // Retry only on rate limits and provider/server errors. A 4xx validation
-    // or authorization failure is permanent for this job and needs an admin
-    // correction followed by a deliberate new resend action.
-    const retryable = response.status === 429 || response.status >= 500;
+    // Retry only rate limits and provider/server errors. Other 4xx failures
+    // are terminal until the sender, recipient or provider configuration is corrected.
+    const retryable = !lastError.permanent;
     lastError.permanent = !retryable;
     if (retryable && attempt < MAX_ATTEMPTS) {
       const retryAfter = Number(response.headers.get("retry-after"));
