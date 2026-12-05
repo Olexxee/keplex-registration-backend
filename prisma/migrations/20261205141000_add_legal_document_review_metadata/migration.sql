@@ -27,7 +27,7 @@ BEGIN
     RAISE EXCEPTION 'Published legal documents may only be retired';
   END IF;
 
-  IF OLD."status"::text <> 'DRAFT' AND (
+  IF (OLD."status"::text <> 'DRAFT' OR NEW."status"::text <> OLD."status"::text) AND (
     NEW."documentType" IS DISTINCT FROM OLD."documentType" OR
     NEW."version" IS DISTINCT FROM OLD."version" OR
     NEW."title" IS DISTINCT FROM OLD."title" OR
