@@ -66,6 +66,23 @@ test("legal documents require review and super-admin approval before immutable p
   const citationSubmitted = await legalDocumentService.submitForReview(ordinaryCitationDraft.id, actor);
   assert.equal(citationSubmitted.status, "IN_REVIEW");
 
+  const selfSubmittedDraft = await legalDocumentService.createDraft({
+    documentType: "COOKIE_NOTICE",
+    version: "self-approval-" + suffix.slice(0, 20),
+    title: "Self-approval prevention test",
+    content: ("This document is submitted by the same super administrator who will attempt approval. ").repeat(2),
+  }, superActor);
+  await legalDocumentService.submitForReview(selfSubmittedDraft.id, superActor);
+  await assert.rejects(
+    legalDocumentService.approveDocument(selfSubmittedDraft.id, {
+      legalCounselReviewConfirmed: true,
+      privacyReviewConfirmed: true,
+      academyFactsVerified: true,
+      approvalReference: "self-approval-" + suffix,
+    }, superActor),
+    ForbiddenError,
+  );
+
   const initialContent = "KPX Academy explains the purposes, lawful bases, recipients, retention, rights and contact details in this privacy notice. ".repeat(2);
   const draft = await legalDocumentService.createDraft({
     documentType: "PRIVACY_NOTICE",
