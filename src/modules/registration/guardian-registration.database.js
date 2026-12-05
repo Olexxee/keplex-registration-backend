@@ -233,7 +233,7 @@ test("under-18 checkout is blocked until guardian mailbox verification and conse
   const replacementPrivacy = await createPublishedDocument(
     "PRIVACY_NOTICE",
     "Replacement Adult Privacy Notice",
-    adultSuffix + "-privacy-v2",
+    crypto.randomUUID(),
   );
   await assert.rejects(
     registrationService.prepareRegistration(adultInput),
@@ -260,7 +260,7 @@ test("under-18 checkout is blocked until guardian mailbox verification and conse
   const replacementAuthorization = await createPublishedDocument(
     "GUARDIAN_AUTHORIZATION",
     "Replacement Guardian Authorization",
-    adultSuffix + "-replacement",
+    crypto.randomUUID(),
   );
   const previousAuthorizationConsent = await prisma.consentEvent.findUnique({
     where: { id: consent.id },
