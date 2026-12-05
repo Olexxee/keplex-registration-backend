@@ -23,7 +23,7 @@ These are verified public-profile values, not proof of the Academy's registered 
 **The data controller's full legal name is still required:** [[ACADEMY TO CONFIRM FULL REGISTERED LEGAL NAME]].  
 **The complete postal/business address is still required:** [[ACADEMY TO CONFIRM]].  
 **Privacy contact:** [[ACADEMY TO CONFIRM WHETHER info@kpxacademy.com.ng IS THE DESIGNATED PRIVACY CONTACT OR PROVIDE A DEDICATED ADDRESS]].  
-**DPO status:** [[CONFIRM WHETHER A DATA PROTECTION OFFICER OR DESIGNATED PRIVACY/COMPLIANCE CONTACT HAS BEEN APPOINTED AND WHETHER THE NDPA/GAID REQUIRES FORMAL DESIGNATION FOR THE ACADEMY]].
+**DPO status:** [[CONFIRM WHETHER THE ACADEMY IS A DATA CONTROLLER OR DATA PROCESSOR OF MAJOR IMPORTANCE. IF SO, IDENTIFY THE DESIGNATED DPO AND PUBLISH THE DPO CONTACT DETAILS AS REQUIRED BY NDPA SECTION 32 AND GAID 2025 ARTICLE 11]].
 
 For this notice, “we”, “us” and “the Academy” mean the legal controller identified above, trading as KPX Academy.
 
@@ -117,7 +117,13 @@ The Academy's backend and database are hosted by third-party providers, and some
 
 Before publication, the Academy must document the transfer destination(s), the applicable NDPA sections 41–43 basis, adequacy assessment where relevant, contractual safeguards and any required notices or regulatory steps. No statement that a transfer is protected or lawful should be made until that assessment is complete.
 
-## 8. Storage, security and retention
+## 8. Privacy impact assessment
+
+The Academy must screen its processing activities for likely high risk, taking account of children's personal information, guardian records, payment-related information, uploaded proof-of-work/media and the scale and nature of the processing. Where the statutory threshold is met, the Academy must complete and document a Data Protection Impact Assessment before the relevant processing begins, in accordance with NDPA section 28 and GAID 2025 Article 28.
+
+**Publication/operational blocker:** [[ACADEMY PRIVACY REPRESENTATIVE TO RECORD THE DPIA SCREENING OUTCOME AND COMPLETE A DPIA IF REQUIRED. DO NOT STATE THAT A DPIA HAS BEEN COMPLETED UNTIL EVIDENCE EXISTS.]]
+
+## 9. Storage, security and retention
 
 The Academy uses access-controlled administrative functions, authentication/session controls, role-based authorization, audit records and security controls in its application. It seeks to protect personal information against unauthorized access, alteration, disclosure, loss or misuse. No internet service can be guaranteed completely secure.
 
@@ -134,7 +140,7 @@ The Academy must maintain a retention schedule that links each data category to 
 
 Information will not be kept longer than necessary for its purpose, subject to statutory obligations, dispute resolution, legal claims and documented legal holds. A request for deletion may be limited where the Academy must retain particular records by law or for a lawful claim.
 
-## 9. Your privacy rights and how to make a request
+## 10. Your privacy rights and how to make a request
 
 Subject to the NDPA and applicable exceptions, you may have the right to:
 - request confirmation and access to your personal information;
@@ -150,31 +156,31 @@ You may submit a request through the Academy's **Privacy Request** page or conta
 
 Withdrawing consent does not invalidate processing lawfully completed before withdrawal. It also does not automatically require deletion of records the Academy must retain under law or for a lawful claim.
 
-## 10. Cookies, analytics and similar technologies
+## 11. Cookies, analytics and similar technologies
 
 The application uses cookie/session functionality for administrator authentication and security. A complete live browser inventory of cookies, local storage, analytics, pixels, embedded services and third-party tracking has not yet been approved.
 
 Before publication, the Academy must audit production behavior and list each technology, provider, purpose, data collected, duration and whether consent is required. Non-essential analytics or advertising technologies must not be described as active unless verified, and consent must be obtained where required by law and GAID 2025. A separate Cookie Notice should be published if the inventory shows it is necessary.
 
-## 11. Automated decisions
+## 12. Automated decisions
 
 The current student registration flow uses a declared age band and server-side eligibility checks. The Academy has not identified a solely automated decision-making process with legal or similarly significant effects for students in this flow. This statement must be reassessed if automated profiling, eligibility scoring or automated exclusion is introduced.
 
-## 12. Personal data breaches
+## 13. Personal data breaches
 
 The Academy will assess and record suspected personal data breaches, contain and investigate them, preserve relevant evidence and take steps to mitigate harm.
 
 Where NDPA section 40 applies, the Academy will notify the Nigeria Data Protection Commission within 72 hours of becoming aware of a breach likely to result in a risk to individuals' rights and freedoms. Where a breach is likely to result in a high risk to a data subject, the Academy will communicate it to affected individuals in plain and clear language as required by section 40, subject to applicable law. The Academy will also require relevant processors to notify it and provide information needed to meet its obligations.
 
-## 13. Complaints
+## 14. Complaints
 
 Please first contact the Academy using the designated privacy contact in Section 1 so the concern can be reviewed. You also have the right to lodge a complaint with the **Nigeria Data Protection Commission (NDPC)** in accordance with the NDPA.
 
-## 14. Changes to this notice
+## 15. Changes to this notice
 
 The Academy may issue a new version when its processing activities, services or legal obligations change. The version applicable to a registration will be retained with the associated acknowledgement record. Material changes will be communicated in an appropriate manner.
 
-## 15. Publication details
+## 16. Publication details
 
 - Document type: PRIVACY_NOTICE
 - Version: 0.1.0-draft
