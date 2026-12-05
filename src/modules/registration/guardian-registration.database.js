@@ -46,10 +46,11 @@ test("under-18 checkout is blocked until guardian mailbox verification and conse
     },
   });
   const createPublishedDocument = async (documentType, title, versionSuffix = suffix) => {
-    const content = getCompleteLegalDocumentTestContent(documentType, `Test fixture: ${title}.`);
+    const version = `test-${documentType.slice(0, 4)}-${versionSuffix.slice(0, 20)}`;
+    const content = getCompleteLegalDocumentTestContent(documentType, version, now, `Test fixture: ${title}.`);
     const draft = await legalDocumentService.createDraft({
       documentType,
-      version: `test-${documentType.slice(0, 4)}-${versionSuffix.slice(0, 20)}`,
+      version,
       title,
       content,
       effectiveAt: now,
