@@ -356,4 +356,40 @@ test("under-18 checkout is blocked until guardian mailbox verification and conse
   });
   assert.equal(adultWithoutGuardian.guardianVerificationRequired, false);
 
+  // A draft must not satisfy a common registration requirement.
+  const publishedPrivacyDocuments = await prisma.legalDocument.findMany({
+    where: { documentType: "PRIVACY_NOTICE", status: "PUBLISHED" },
+  });
+  for (const publishedPrivacy of publishedPrivacyDocuments) {
+    await legalDocumentService.retireDocument(publishedPrivacy.id, legalActor);
+  }
+  await legalDocumentService.createDraft({
+    documentType: "PRIVACY_NOTICE",
+    version: "unpublished-" + crypto.randomUUID().slice(0, 20),
+    title: "Unpublished Privacy Notice Draft",
+    content: ("This is an unpublished privacy notice draft and must not satisfy registration readiness. ").repeat(2),
+  }, submitActor);
+
+  const readinessWithDraftOnly = await legalDocumentService.getRegistrationDocuments();
+  assert.deepEqual(readinessWithDraftOnly.missingTypes, ["PRIVACY_NOTICE"]);
+  assert.ok(!readinessWithDraftOnly.documents.some((doc) => doc.documentType === "PRIVACY_NOTICE"));
+
+  await assert.rejects(
+    registrationService.prepareRegistration({
+      name: "Adult Blocked By Draft Only",
+      email: "adult-blocked-by-draft-" + crypto.randomUUID() + "@example.invalid",
+      trainingProgramId: adultWithoutGuardianProgram.id,
+      ageBand: "AGE_18_PLUS",
+      ageDeclaredBy: "STUDENT",
+      privacyNoticeDocumentId: replacementPrivacy.id,
+      studentTermsDocumentId: readinessWithDraftOnly.documents.find((doc) => doc.documentType === "STUDENT_TERMS").id,
+      privacyNoticeAcknowledged: true,
+      studentTermsAccepted: true,
+    }),
+    (error) => error instanceof ConflictError &&
+      error.details?.some((detail) => detail.code === "LEGAL_DOCUMENT_UNAVAILABLE" &&
+        detail.documentType === "PRIVACY_NOTICE" &&
+        detail.requiredFor === "ALL_REGISTRATIONS"),
+  );
+
 });
