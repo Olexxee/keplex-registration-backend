@@ -15,21 +15,58 @@ These documents are working drafts prepared from the backend data inventory and 
 | Marketing notice/consent | MARKETING_NOTICE | Draft | Identify channels, sender identity, unsubscribe process and consent evidence |
 | Cookie notice | COOKIE_NOTICE | Conditional | Publish only after auditing actual cookies, analytics, pixels and consent-management requirements |
 
-## Required facts before publication
+## Production facts verified on 5 December 2026
 
-1. Academy's legal controller name (not only its trading/brand name).
-2. Registered/business address and privacy contact email.
-3. Whether a Data Protection Officer or designated privacy contact has been appointed.
-4. Actual production hosting and database providers, processing countries, and processor contracts.
-5. Cloudinary, Resend and Paystack data-processing terms and international-transfer position.
-6. Actual cookie/analytics/advertising technology used on the website.
-7. Retention periods for registrations, payment records, email outbox records, certificates, proof uploads, workshop/souvenir records, logs and testimonials.
+The production Neon database's `OrganizationProfile` record currently contains:
+
+| Field | Verified value | Publication treatment |
+|---|---|---|
+| Organization display name | KPX Academy | May be used as the public-facing name; it does not establish the legal entity |
+| Public contact email | info@kpxacademy.com.ng | Confirm whether this is also the privacy/DPO contact |
+| Telephone | +2348101064798 | Confirm that it is an appropriate privacy/support channel |
+| WhatsApp | +23409074250660 | Stored value has a questionable international format; verify before publication |
+| Address | Ile-Ife, Osun State, Nigeria. | Locality only; not a complete registered/business postal address |
+
+The production backend configuration and application code identify these technical providers:
+
+- Paystack — payment initialization and verification.
+- Resend — transactional email delivery.
+- Cloudinary — media/file storage and delivery.
+- Render — backend API hosting.
+- Neon — PostgreSQL database hosting.
+
+The exact provider legal entities, data-processing roles, subprocessors, data locations, support access locations, contracts and international-transfer safeguards are **not** established by the code/configuration inventory. They must be verified from the provider accounts and contracts before the Privacy Notice is approved.
+
+The production database was inspected read-only on 5 December 2026:
+- `LegalDocument`: 0 rows.
+- `ConsentEvent`: 0 rows.
+- `RetentionPolicy`: 0 rows.
+
+Therefore, no legal document is currently registered or published in production, no consent events have been recorded there, and no retention policy has been configured there. This is consistent with the registration publication blocker.
+
+## Required facts and decisions before publication
+
+1. Full registered legal name of the data controller/contracting entity, and confirmation whether KPX Academy is a trading name.
+2. Complete registered/business postal address and the Academy's designated privacy contact.
+3. Whether a Data Protection Officer or designated privacy/compliance representative has been appointed.
+4. Provider legal entities, controller/processor roles, subprocessors, processing countries, support-access locations and signed data-processing terms for Paystack, Resend, Cloudinary, Render and Neon.
+5. Documented NDPA sections 41–43 transfer mechanism and safeguards for any processing outside Nigeria.
+6. Live production cookie/local-storage/analytics/pixel/embedded-service inventory and consent behavior.
+7. Approved retention policies for registrations, payment/accounting records, guardian records, consent evidence, email outbox records, certificates, proof uploads, workshop/souvenir records, security logs, privacy requests and testimonials.
 8. Refund, cancellation, course-transfer and course-rescheduling decisions.
 9. Student-work ownership/licensing policy and signed instructor/contractor IP assignments.
-10. Whether KPX Academy will ever publish identifiable images/testimonials of students under 18.
+10. Whether KPX Academy will ever publish identifiable images/testimonials of students under 18, and the separate permission and withdrawal process.
+11. The Academy's under-18 policy, legal authority verification standard and escalation process where guardian authority is uncertain.
+12. Certificate eligibility, completion, proof-of-work, appeal and revocation rules.
+13. The applicable complaint escalation and dispute-resolution process.
+14. Any NDPC registration/filing obligations applicable to the Academy's controller/processor classification and processing scale.
 
 ## Publication controls
 
-The backend legal-document service creates drafts with a SHA-256 content hash. It blocks publication while common unresolved placeholders remain. Publication creates a versioned immutable record and an append-only admin audit event. A new version must be created instead of editing a published document.
+The backend legal-document service creates drafts with a SHA-256 content hash and blocks submission for review while unresolved placeholders remain. The controlled lifecycle is now:
 
-Do not insert these draft documents as PUBLISHED. Complete the placeholders, obtain legal review, then create and publish a new reviewed version through the admin legal-document API.
+`DRAFT → IN_REVIEW → APPROVED → PUBLISHED → RETIRED`
+
+Only an authenticated `SUPER_ADMIN` may approve, publish or withdraw a version. Approval requires affirmative attestations for qualified Nigerian legal counsel review, privacy/compliance review and Academy factual verification, plus an internal approval-reference value. The reference is an audit pointer, not independent proof of legal advice. Every transition is recorded in append-only administrator audit history. Content becomes immutable after submission for review; a reviewer can return it to draft with a reason. Published and retired versions cannot be rewritten or reactivated.
+
+The production registry is empty as of 5 December 2026. Do not insert these working drafts as `PUBLISHED`. Complete all blockers, obtain qualified legal review, create a new version, submit it for review, record the approval attestations and then publish it through the admin workflow. Production publication remains a separate, deliberate Academy decision.
