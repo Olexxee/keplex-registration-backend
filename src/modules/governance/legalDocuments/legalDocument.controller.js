@@ -28,6 +28,30 @@ export const updateDraft = asyncWrapper(async (req, res) =>
   ),
 );
 
+export const submitForReview = asyncWrapper(async (req, res) =>
+  ok(res, "Legal document submitted for review", await service.submitForReview(req.validated.params.id, req.user)),
+);
+
+export const requestChanges = asyncWrapper(async (req, res) =>
+  ok(res, "Legal document returned for changes", await service.requestChanges(
+    req.validated.params.id,
+    req.validated.body.reason,
+    req.user,
+  )),
+);
+
+export const approveDocument = asyncWrapper(async (req, res) =>
+  ok(res, "Legal document approved", await service.approveDocument(
+    req.validated.params.id,
+    req.validated.body,
+    req.user,
+  )),
+);
+
+export const getDocumentHistory = asyncWrapper(async (req, res) =>
+  ok(res, "Legal document audit history retrieved", await service.getAdminDocumentHistory(req.validated.params.id)),
+);
+
 export const publishDocument = asyncWrapper(async (req, res) =>
   ok(
     res,
