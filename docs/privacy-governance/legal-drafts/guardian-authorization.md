@@ -19,10 +19,10 @@ The software age band is a registration declaration, not independent proof of a 
 The guardian completing this authorization is asked to provide:
 
 - Student name: (captured in the registration form)
-- Student email address: [captured in the registration form]
+- Student email address: (captured in the registration form)
 - Student age band: under 13 or 13–17
 - Guardian full name: guardian to enter in the registration form
-- Guardian email address: [guardian to enter]
+- Guardian email address: guardian to enter in the registration form
 - Relationship to the student: parent, legal guardian or other legally authorized carer
 
 The current registration flow does not collect an exact date of birth, government identification number or separate emergency-contact details. The Academy must not request those details unless it establishes a necessary, proportionate purpose and provides an appropriate notice.
