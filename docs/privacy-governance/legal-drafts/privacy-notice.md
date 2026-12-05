@@ -162,6 +162,8 @@ The application uses cookie/session functionality for administrator authenticati
 
 Before publication, the Academy must audit production behavior and list each technology, provider, purpose, data collected, duration and whether consent is required. GAID 2025 Article 7(l) calls for a prominent homepage cookie notice that gives visitors an opportunity to accept or decline; Article 19 addresses consent for cookies and tracking tools. If the live audit identifies non-essential analytics or advertising technologies, the Academy must implement an appropriate accept/decline mechanism and prevent those technologies from running before valid consent where required. A separate Cookie Notice should be published if the inventory shows it is necessary.
 
+**Publication blocker:** [[ACADEMY TO COMPLETE THE LIVE COOKIE/TRACKING INVENTORY AND VERIFY OR IMPLEMENT THE REQUIRED HOMEPAGE ACCEPT/DECLINE NOTICE BEFORE APPROVAL.]]
+
 ## 12. Automated decisions
 
 The current student registration flow uses a declared age band and server-side eligibility checks. The Academy has not identified a solely automated decision-making process with legal or similarly significant effects for students in this flow. This statement must be reassessed if automated profiling, eligibility scoring or automated exclusion is introduced.
