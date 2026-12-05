@@ -160,7 +160,7 @@ Withdrawing consent does not invalidate processing lawfully completed before wit
 
 The application uses cookie/session functionality for administrator authentication and security. A complete live browser inventory of cookies, local storage, analytics, pixels, embedded services and third-party tracking has not yet been approved.
 
-Before publication, the Academy must audit production behavior and list each technology, provider, purpose, data collected, duration and whether consent is required. Non-essential analytics or advertising technologies must not be described as active unless verified, and consent must be obtained where required by law and GAID 2025. A separate Cookie Notice should be published if the inventory shows it is necessary.
+Before publication, the Academy must audit production behavior and list each technology, provider, purpose, data collected, duration and whether consent is required. GAID 2025 Article 7(l) calls for a prominent homepage cookie notice that gives visitors an opportunity to accept or decline; Article 19 addresses consent for cookies and tracking tools. If the live audit identifies non-essential analytics or advertising technologies, the Academy must implement an appropriate accept/decline mechanism and prevent those technologies from running before valid consent where required. A separate Cookie Notice should be published if the inventory shows it is necessary.
 
 ## 12. Automated decisions
 
