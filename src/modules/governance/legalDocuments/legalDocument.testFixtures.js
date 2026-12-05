@@ -6,7 +6,7 @@ const sections = {
     "## Who is responsible for your information and data controller identity",
     "## Personal information we collect",
     "## Purposes and lawful bases of processing",
-    "## Service providers, data sharing and disclosures",
+    "## Service providers, payment processing, data sharing and disclosures",
     "## Storage, security and retention periods",
     "## Student and guardian privacy rights, access, correction and deletion",
     "## Cookies and website analytics",
@@ -19,7 +19,7 @@ const sections = {
   STUDENT_TERMS: [
     "# Student Terms",
     "## Eligibility and registration",
-    "## Programme access, delivery and participation",
+    "## Programme access, online delivery and participation",
     "## Fees and payment",
     "## Cancellations, rescheduling and refunds",
     "## Student responsibilities and acceptable conduct",
