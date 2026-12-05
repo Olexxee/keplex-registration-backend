@@ -78,6 +78,26 @@ const assertPublishableContent = (document) => {
   if (missingSections.length) {
     throw new BadRequestError(`Legal document is incomplete. Add the required sections: ${missingSections.join(", ")}`);
   }
+  if (requiredSections.length) {
+    if (!document.effectiveAt || Number.isNaN(new Date(document.effectiveAt).getTime())) {
+      throw new BadRequestError("Set a valid effective date before submitting this registration document for review");
+    }
+
+    const versionLine = document.content.match(/^Version:\\s*(.+)$/im);
+    if (!versionLine || versionLine[1].trim() !== document.version || /draft|tbd|placeholder/i.test(versionLine[1])) {
+      throw new BadRequestError("The document's Version line must match its registry version and cannot be a draft label");
+    }
+
+    const effectiveDateLine = document.content.match(/^Effective date:\\s*(.+)$/im);
+    const contentEffectiveDate = effectiveDateLine ? new Date(effectiveDateLine[1].trim()) : null;
+    if (
+      !contentEffectiveDate ||
+      Number.isNaN(contentEffectiveDate.getTime()) ||
+      contentEffectiveDate.toISOString().slice(0, 10) !== new Date(document.effectiveAt).toISOString().slice(0, 10)
+    ) {
+      throw new BadRequestError("The document's Effective date must be a valid date matching the registry effective date");
+    }
+  }
   const computedHash = contentHash(document.content);
   if (computedHash !== document.contentHash) {
     throw new ConflictError("The stored legal document hash does not match its content");
