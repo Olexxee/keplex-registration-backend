@@ -95,12 +95,15 @@ test("legal documents require review and super-admin approval before immutable p
     ForbiddenError,
   );
 
-  const initialContent = getCompleteLegalDocumentTestContent("PRIVACY_NOTICE");
+  const now = new Date();
+  const version = "v-" + suffix.slice(0, 30);
+  const initialContent = getCompleteLegalDocumentTestContent("PRIVACY_NOTICE", version, now);
   const draft = await legalDocumentService.createDraft({
     documentType: "PRIVACY_NOTICE",
-    version: "v-" + suffix.slice(0, 30),
+    version,
     title: "KPX Academy Privacy Notice",
     content: initialContent,
+    effectiveAt: now,
   }, actor);
 
   const revisedContent = initialContent + "\nThis revised text has been reviewed for the integration fixture.";
