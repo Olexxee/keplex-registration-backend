@@ -71,7 +71,7 @@ const assertPublishableContent = (document) => {
     .filter(([, pattern]) => !pattern.test(document.content))
     .map(([label]) => label);
   if (missingSections.length) {
-    throw new BadRequestError(\`Legal document is incomplete. Add the required sections: \${missingSections.join(", ")}\`);
+    throw new BadRequestError(`Legal document is incomplete. Add the required sections: ${missingSections.join(", ")}`);
   }
   const computedHash = contentHash(document.content);
   if (computedHash !== document.contentHash) {
