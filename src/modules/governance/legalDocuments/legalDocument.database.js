@@ -4,6 +4,7 @@ import crypto from "node:crypto";
 import { prisma } from "../../../config/prisma.js";
 import { BadRequestError, ConflictError, ForbiddenError } from "../../../classes/errorClasses.js";
 import * as legalDocumentService from "./legalDocument.service.js";
+import { getCompleteLegalDocumentTestContent } from "./legalDocument.testFixtures.js";
 
 after(async () => {
   await prisma.$disconnect();
@@ -83,7 +84,7 @@ test("legal documents require review and super-admin approval before immutable p
     ForbiddenError,
   );
 
-  const initialContent = "KPX Academy explains the purposes, lawful bases, recipients, retention, rights and contact details in this privacy notice. ".repeat(2);
+  const initialContent = getCompleteLegalDocumentTestContent("PRIVACY_NOTICE");
   const draft = await legalDocumentService.createDraft({
     documentType: "PRIVACY_NOTICE",
     version: "v-" + suffix.slice(0, 30),
