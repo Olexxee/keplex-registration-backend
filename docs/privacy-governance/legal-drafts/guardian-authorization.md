@@ -120,7 +120,7 @@ A checked box alone is not proof of identity or guardianship.
 ## 12. Publication details
 
 - Document type: GUARDIAN_AUTHORIZATION
-- Version: 0.1.0-draft
+- Version: [[ACADEMY TO SET THE FINAL PUBLISHED VERSION AND MATCH THE REGISTRY VERSION]]
 - Status: Not approved; not published; not effective
 - Effective date: To be set only after approval and publication
 - Last draft review: 5 December 2026
