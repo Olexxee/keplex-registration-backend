@@ -185,6 +185,7 @@ test("legal documents require review and super-admin approval before immutable p
     ],
   );
   assert.ok(auditEvents.every((event) => event.outcome === "SUCCESS"));
+  assert.ok(auditEvents.every((event) => event.actorAdminId));
   const changesRequested = auditEvents.find((event) => event.action === "LEGAL_DOCUMENT_CHANGES_REQUESTED");
   assert.equal(changesRequested.reason, "Update the verified controller contact and confirm the processor list.");
   assert.ok(auditEvents.every((event) => [admin.name, superAdmin.name].includes(event.actorNameSnapshot)));
