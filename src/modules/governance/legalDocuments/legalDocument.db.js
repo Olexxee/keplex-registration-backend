@@ -40,3 +40,36 @@ export const listEffectivePublishedDocuments = (documentTypes, tx = prisma) =>
 
 export const createAdminAuditEvent = (data, tx = prisma) =>
   tx.adminAuditEvent.create({ data });
+
+export const findLatestLegalDocumentSubmission = (documentId, tx = prisma) =>
+  tx.adminAuditEvent.findFirst({
+    where: {
+      targetType: "LegalDocument",
+      targetId: documentId,
+      action: "LEGAL_DOCUMENT_SUBMITTED_FOR_REVIEW",
+      outcome: "SUCCESS",
+    },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    select: {
+      actorAdminId: true,
+      actorNameSnapshot: true,
+      createdAt: true,
+    },
+  });
+
+export const listLegalDocumentAuditHistory = (documentId, tx = prisma) =>
+  tx.adminAuditEvent.findMany({
+    where: { targetType: "LegalDocument", targetId: documentId },
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+    select: {
+      id: true,
+      actorAdminId: true,
+      actorNameSnapshot: true,
+      actorRoleSnapshot: true,
+      action: true,
+      outcome: true,
+      reason: true,
+      metadata: true,
+      createdAt: true,
+    },
+  });

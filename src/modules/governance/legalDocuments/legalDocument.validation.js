@@ -28,6 +28,17 @@ export const updateLegalDocumentDraftSchema = createLegalDocumentDraftSchema
   .strict();
 
 
+export const legalDocumentApprovalSchema = z.object({
+  legalCounselReviewConfirmed: z.literal(true),
+  privacyReviewConfirmed: z.literal(true),
+  academyFactsVerified: z.literal(true),
+  approvalReference: z.string().trim().min(3).max(120),
+}).strict();
+
+export const legalDocumentChangesSchema = z.object({
+  reason: z.string().trim().min(10).max(1000),
+}).strict();
+
 export const legalDocumentTypeParamsSchema = z.object({
   documentType: z.enum([
     "PRIVACY_NOTICE",
