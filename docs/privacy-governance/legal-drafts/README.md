@@ -35,7 +35,7 @@ The production backend configuration and application code identify these technic
 - Render — backend API hosting.
 - Neon — PostgreSQL database hosting.
 
-The exact provider legal entities, data-processing roles, subprocessors, data locations, support access locations, contracts and international-transfer safeguards are **not** established by the code/configuration inventory. They must be verified from the provider accounts and contracts before the Privacy Notice is approved.
+The production Render backend service is configured in the Oregon, USA region. The production Neon database project reports region `aws-us-east-2` (Ohio, USA). These are verified infrastructure-region settings, not a complete map of provider processing or support access. The exact provider legal entities, data-processing roles, subprocessors, other data locations, support access locations, contracts and international-transfer safeguards are **not** established by the code/configuration inventory. They must be verified from the provider accounts and contracts before the Privacy Notice is approved.
 
 The production database was inspected read-only on 5 December 2026:
 - `LegalDocument`: 0 rows.
