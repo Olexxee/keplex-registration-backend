@@ -239,7 +239,10 @@ export const getCurrentRegistrationDocument = async (documentType) => {
   }
   const result = await getRegistrationDocuments();
   const document = result.documents.find((item) => item.documentType === documentType);
-  if (!document) throw new NotFoundError("The requested legal document is not currently published");
+  if (!document) throw new NotFoundError(
+    "The requested legal document is not currently published",
+    [{ code: "LEGAL_DOCUMENT_UNAVAILABLE", documentType }],
+  );
   return document;
 };
 
@@ -268,6 +271,9 @@ export const getPublicDocument = async (documentType) => {
   }
   const documents = await db.listEffectivePublishedDocuments([documentType]);
   const document = documents[0];
-  if (!document) throw new NotFoundError("This legal document is not currently published");
+  if (!document) throw new NotFoundError(
+    "This legal document is not currently published",
+    [{ code: "LEGAL_DOCUMENT_UNAVAILABLE", documentType }],
+  );
   return document;
 };
