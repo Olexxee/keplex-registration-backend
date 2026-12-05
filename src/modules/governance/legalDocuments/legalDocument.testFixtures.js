@@ -16,7 +16,6 @@ const sections = {
     "## Complaints and regulatory escalation",
     "## Contact details",
     "## Publication details",
-    sharedPublication,
   ],
   STUDENT_TERMS: [
     "# Student Terms",
@@ -32,7 +31,6 @@ const sections = {
     "## Complaints and dispute resolution",
     "## Amendments to these terms",
     "## Publication details",
-    sharedPublication,
   ],
   GUARDIAN_AUTHORIZATION: [
     "# Guardian Authorization",
@@ -47,7 +45,6 @@ const sections = {
     "## Withdrawal or revocation",
     "## Authorization record",
     "## Publication details",
-    sharedPublication,
   ],
 };
 
