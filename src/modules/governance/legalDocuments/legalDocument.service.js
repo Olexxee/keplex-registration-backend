@@ -61,10 +61,10 @@ const requiredDocumentSections = {
 
 const assertPublishableContent = (document) => {
   if (!document.title?.trim() || document.content?.trim().length < 100) {
-    throw new BadRequestError("A legal document must have a title and at least 100 characters of content before publication");
+    throw new BadRequestError("A legal document must have a title and at least 100 characters of content before review submission");
   }
   if (/\[\[[\s\S]*?\]\]|\[(?:ACADEMY|COUNSEL|CONFIRM|APPROVE|VERIFY|INSERT|PLACEHOLDER|TBD|TODO|DPO)\b[^\]]*\]|\bTODO\b|\bTBD\b|TO BE CONFIRMED|PLACEHOLDER/i.test(document.content)) {
-    throw new BadRequestError("The legal document still contains unresolved placeholders and cannot be published");
+    throw new BadRequestError("The legal document still contains unresolved placeholders and cannot be submitted for review or published");
   }
   const requiredSections = requiredDocumentSections[document.documentType] ?? [];
   const missingSections = requiredSections
