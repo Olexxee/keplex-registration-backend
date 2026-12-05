@@ -92,6 +92,21 @@ test("privacy governance constraints and immutable evidence are enforced by Post
     },
   }));
 
+  const unsubmittedDraft = await prisma.legalDocument.create({
+    data: {
+      documentType: "WEBSITE_TERMS",
+      version: `no-submit-${suffix.slice(0, 25)}`,
+      title: "Unsubmitted draft",
+      content,
+      contentHash,
+      status: "DRAFT",
+    },
+  });
+  await assert.rejects(prisma.legalDocument.update({
+    where: { id: unsubmittedDraft.id },
+    data: { status: "IN_REVIEW" },
+  }));
+
   const challenge = await prisma.guardianVerificationChallenge.create({
     data: {
       guardianId: guardian.id,
