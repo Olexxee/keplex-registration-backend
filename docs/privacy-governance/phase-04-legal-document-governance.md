@@ -1,6 +1,6 @@
 # Phase 04 — Legal document governance and drafting
 
-**Status:** Backend registry, publication API, versioned registration acceptance and frontend public/admin legal document UI pass CI. PR #44 and PR #77 remain draft/unmerged.  
+**Status:** Initial backend registry and frontend legal/registration UI are merged. Production has no legal-document records. The initial direct-from-draft publication path is being replaced by the controlled Phase 04.1 review/approval workflow.  
 **Branch:** feat/legal-document-governance  
 **Date:** 3 December 2026
 
