@@ -113,7 +113,7 @@ Information may also be disclosed to the Academy's professional advisers, audito
 
 ## 7. International transfers
 
-The Academy's backend and database are hosted by third-party providers, and some providers may process or support data from outside Nigeria. The exact countries, support-access locations, subprocessors and applicable transfer mechanisms have not yet been verified for this draft.
+The Academy's backend and database are hosted by third-party providers. The production Render backend service is configured in Oregon, United States, and the production Neon database project reports the `aws-us-east-2` region in Ohio, United States. These are verified infrastructure-region settings, not a complete map of all provider processing or support access. Other providers may process or support data from outside Nigeria. The exact countries, support-access locations, subprocessors and applicable transfer mechanisms have not yet been verified for this draft.
 
 Before publication, the Academy must document the transfer destination(s), the applicable NDPA sections 41–43 basis, adequacy assessment where relevant, contractual safeguards and any required notices or regulatory steps. No statement that a transfer is protected or lawful should be made until that assessment is complete.
 
