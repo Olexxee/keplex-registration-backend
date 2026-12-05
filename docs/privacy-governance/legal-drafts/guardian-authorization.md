@@ -85,7 +85,7 @@ I may contact the Academy's designated privacy contact to ask a question, correc
 
 Withdrawal may affect future processing or the student's ability to continue a programme where the processing is necessary to provide that service. It does not automatically cancel a payment, create a refund entitlement, reverse processing already lawfully completed or require deletion of records that must be retained under law or for a lawful claim. Any service or financial consequence must be explained and assessed under the published terms and refund policy.
 
-The Academy must confirm its operational process for recording a guardian's withdrawal, informing the student where appropriate, evaluating the effect on ongoing services and preserving the historical authorization record.
+The operational withdrawal process has not yet been verified. [[ACADEMY TO CONFIRM THE PROCESS FOR RECORDING GUARDIAN WITHDRAWAL, INFORMING THE STUDENT WHERE APPROPRIATE, EVALUATING EFFECTS ON ONGOING SERVICES AND PRESERVING HISTORICAL AUTHORIZATION EVIDENCE.]]
 
 ## 10. Contact details
 
@@ -95,7 +95,7 @@ The production organization profile currently displays:
 - Telephone: +2348101064798
 - Public address value: Ile-Ife, Osun State, Nigeria
 
-The Academy's full legal controller name, complete postal address and designated privacy contact have not yet been confirmed. These must be completed before publication. The public contact email must be confirmed as an appropriate channel for guardian and privacy enquiries.
+The Academy's full legal controller name, complete postal address and designated privacy contact have not yet been confirmed. [[ACADEMY TO CONFIRM FULL LEGAL CONTROLLER NAME, COMPLETE POSTAL ADDRESS AND DESIGNATED PRIVACY CONTACT BEFORE PUBLICATION.]] The public contact email must be confirmed as an appropriate channel for guardian and privacy enquiries.
 
 ## 11. Authorization record
 
@@ -125,4 +125,4 @@ A checked box alone is not proof of identity or guardianship.
 - Effective date: To be set only after approval and publication
 - Last draft review: 5 December 2026
 
-**Required before approval:** legal review of child/guardian thresholds and statutory exceptions; confirm the Academy's guardian authority standard and any manual evidence process; approve withdrawal operations; verify the privacy contact and legal controller identity; and confirm the exact consent language for the Academy's processing purposes.
+**Required before approval:** [[QUALIFIED NIGERIAN COUNSEL AND THE PRIVACY/COMPLIANCE REPRESENTATIVE MUST APPROVE THE FINAL CHILD/GUARDIAN THRESHOLDS, STATUTORY EXCEPTIONS, AUTHORITY VERIFICATION, WITHDRAWAL PROCESS AND CONSENT LANGUAGE.]]
