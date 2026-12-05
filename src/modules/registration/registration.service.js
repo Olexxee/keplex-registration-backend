@@ -196,7 +196,12 @@ export const prepareRegistration = async ({
     ].filter(Boolean);
     if (missingDocuments.length) {
       throw new ConflictError(
-        `Required registration legal documents are not currently published: ${missingDocuments.join(", ")}`,
+        "Required registration legal documents are not currently published",
+        missingDocuments.map((documentType) => ({
+          code: "LEGAL_DOCUMENT_UNAVAILABLE",
+          documentType,
+          requiredFor: documentType === "GUARDIAN_AUTHORIZATION" ? "MINOR_REGISTRATION" : "ALL_REGISTRATIONS",
+        })),
       );
     }
 
