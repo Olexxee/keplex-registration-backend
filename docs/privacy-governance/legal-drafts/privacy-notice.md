@@ -185,7 +185,7 @@ The Academy may issue a new version when its processing activities, services or 
 ## 16. Publication details
 
 - Document type: PRIVACY_NOTICE
-- Version: 0.1.0-draft
+- Version: [[ACADEMY TO SET THE FINAL PUBLISHED VERSION AND MATCH THE REGISTRY VERSION]]
 - Status: Not approved; not published; not effective
 - Effective date: To be set only after approval and publication
 - Last draft review: 5 December 2026
