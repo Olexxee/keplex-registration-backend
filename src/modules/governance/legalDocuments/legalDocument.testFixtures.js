@@ -1,4 +1,5 @@
-const sharedPublication = "Version: 1.0.0. Effective date: 5 December 2026. Contact details and review route are stated for this test fixture.";
+const sharedPublication = (version, effectiveAt) =>
+  `Version: ${version}. Effective date: ${new Date(effectiveAt).toISOString().slice(0, 10)}. Contact details and review route are stated for this test fixture.`;
 
 const sections = {
   PRIVACY_NOTICE: [
@@ -50,6 +51,11 @@ const sections = {
   ],
 };
 
-export const getCompleteLegalDocumentTestContent = (documentType, suffix = "") =>
-  (sections[documentType] ?? ["# General Legal Notice", "## Publication details", sharedPublication]).join("\n\n") +
-  (suffix ? "\n\n" + suffix : "");
+export const getCompleteLegalDocumentTestContent = (
+  documentType,
+  version = "1.0.0",
+  effectiveAt = new Date(),
+  suffix = "",
+) =>
+  [...(sections[documentType] ?? ["# General Legal Notice", "## Publication details"]), sharedPublication(version, effectiveAt)]
+    .join("\n\n") + (suffix ? "\n\n" + suffix : "");
