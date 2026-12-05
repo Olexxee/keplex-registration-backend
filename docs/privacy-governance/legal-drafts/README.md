@@ -51,7 +51,7 @@ Therefore, no legal document is currently registered or published in production,
 3. Whether a Data Protection Officer or designated privacy/compliance representative has been appointed.
 4. Provider legal entities, controller/processor roles, subprocessors, processing countries, support-access locations and signed data-processing terms for Paystack, Resend, Cloudinary, Render and Neon.
 5. Documented NDPA sections 41–43 transfer mechanism and safeguards for any processing outside Nigeria.
-6. Live production cookie/local-storage/analytics/pixel/embedded-service inventory and consent behavior.
+6. Live production cookie/local-storage/analytics/pixel/embedded-service inventory and consent behavior; confirm or implement a prominent homepage accept/decline cookie notice in line with GAID 2025 Articles 7(l) and 19.
 7. Approved retention policies for registrations, payment/accounting records, guardian records, consent evidence, email outbox records, certificates, proof uploads, workshop/souvenir records, security logs, privacy requests and testimonials.
 8. Refund, cancellation, course-transfer and course-rescheduling decisions.
 9. Student-work ownership/licensing policy and signed instructor/contractor IP assignments.
