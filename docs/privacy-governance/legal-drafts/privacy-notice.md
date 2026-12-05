@@ -109,7 +109,7 @@ These names reflect technical integrations, not a completed legal assessment of 
 
 Information may also be disclosed to the Academy's professional advisers, auditors, insurers, regulators, law-enforcement authorities or courts where required or permitted by law, or where necessary to establish, exercise or defend legal claims.
 
-We do not sell student or guardian personal information.
+**Academy confirmation required:** [CONFIRM WHETHER THE ACADEMY SELLS PERSONAL DATA OR SHARES IT FOR TARGETED ADVERTISING. DO NOT PUBLISH A “WE DO NOT SELL” STATEMENT UNTIL THIS HAS BEEN VERIFIED AND APPROVED.]
 
 ## 7. International transfers
 
