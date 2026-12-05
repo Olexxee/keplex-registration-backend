@@ -18,8 +18,10 @@ const requiredDocumentSections = {
     ["personal information collected", /^#{1,3}\s+.*(?:personal information.*collect|information we collect)/im],
     ["purposes and lawful bases", /^#{1,3}\s+.*(?:lawful bases?)/im],
     ["sharing and disclosures", /^#{1,3}\s+.*(?:sharing|disclosures|service providers)/im],
+    ["payment processing", /payment processing/i],
     ["storage, security and retention", /^#{1,3}\s+.*(?:storage|security|retention)/im],
     ["privacy rights and request procedures", /^#{1,3}\s+.*(?:privacy rights|data subject rights)/im],
+    ["access, correction and deletion procedures", /(?:access|accessing).*(?:correct|rectif|eras|delet)|(?:correct|rectif|eras|delet).*(?:access|request)/i],
     ["cookies and analytics", /^#{1,3}\s+.*(?:cookies|analytics)/im],
     ["data breach procedure", /^#{1,3}\s+.*(?:breach)/im],
     ["complaints", /^#{1,3}\s+.*(?:complaints?)/im],
@@ -30,6 +32,7 @@ const requiredDocumentSections = {
   STUDENT_TERMS: [
     ["eligibility and registration", /^#{1,3}\s+.*(?:eligibility.*registration)/im],
     ["programme access and participation", /^#{1,3}\s+.*(?:programme.*access|programme.*participation)/im],
+    ["online delivery arrangements", /online|telegram/i],
     ["fees and payment", /^#{1,3}\s+.*(?:fees.*payment|payment.*fees)/im],
     ["cancellations and refunds", /^#{1,3}\s+.*(?:cancellations?|refunds?)/im],
     ["student responsibilities and conduct", /^#{1,3}\s+.*(?:student responsibilities|acceptable conduct)/im],
