@@ -1,109 +1,185 @@
-# KPX Academy — Privacy Notice (working draft)
+# KPX Academy — Privacy Notice
 
-**Status:** Draft for legal review. Do not publish.  
-**Version:** [[PLACEHOLDER: VERSION]]  
-**Effective date:** [[PLACEHOLDER: EFFECTIVE DATE]]
+**Document type:** PRIVACY_NOTICE  
+**Version:** 0.1.0-draft  
+**Status:** Working draft — not approved and not effective  
+**Effective date:** Not effective. Set only after legal approval and publication.  
+**Jurisdiction:** Nigeria  
+**Review basis:** Nigeria Data Protection Act 2023 (NDPA), including sections 24–31, 34–43 and 46, and the NDPC General Application and Implementation Directive (GAID) 2025.
 
-## 1. Who is responsible for your information?
+> **Publication warning:** This is an engineering-informed working draft, not legal advice or an approved privacy notice. It must not be published until the Academy confirms the controller identity, privacy contact, processor arrangements, transfer safeguards, cookie inventory and retention schedule, and qualified Nigerian counsel and the privacy/compliance representative approve the final text.
 
-The data controller is [[PLACEHOLDER: FULL LEGAL NAME OF KPX ACADEMY CONTROLLER]], trading as KPX Academy, of [[PLACEHOLDER: BUSINESS ADDRESS]].
+## 1. Who is responsible for your information
 
-Privacy enquiries may be sent to [[PLACEHOLDER: PRIVACY CONTACT EMAIL]]. The designated privacy contact/DPO is [[PLACEHOLDER: NAME OR ROLE, OR STATE THAT NO DPO HAS BEEN APPOINTED AFTER LEGAL REVIEW]].
+The Academy's production organization profile currently displays the trading/organization name **KPX Academy** and the following public contact information:
+
+- Public contact email: **info@kpxacademy.com.ng**
+- Telephone: **+2348101064798**
+- Public address currently recorded: **Ile-Ife, Osun State, Nigeria**
+- WhatsApp value currently recorded in the profile: **+23409074250660** (format must be checked before publication)
+
+These are verified public-profile values, not proof of the Academy's registered legal identity or registered office.
+
+**The data controller's full legal name is still required:** [ACADEMY TO CONFIRM FULL REGISTERED LEGAL NAME].  
+**The complete postal/business address is still required:** [ACADEMY TO CONFIRM].  
+**Privacy contact:** [ACADEMY TO CONFIRM WHETHER info@kpxacademy.com.ng IS THE DESIGNATED PRIVACY CONTACT OR PROVIDE A DEDICATED ADDRESS].  
+**DPO status:** [CONFIRM WHETHER A DATA PROTECTION OFFICER OR DESIGNATED PRIVACY/COMPLIANCE CONTACT HAS BEEN APPOINTED AND WHETHER THE NDPA/GAID REQUIRES FORMAL DESIGNATION FOR THE ACADEMY].
+
+For this notice, “we”, “us” and “the Academy” mean the legal controller identified above, trading as KPX Academy.
 
 ## 2. Who this notice covers
 
-This notice applies to students, prospective students, parents and guardians, website visitors, workshop customers, souvenir customers, certificate applicants, testimonial contributors and people who contact KPX Academy.
+This notice applies to prospective and registered students, parents and guardians, website visitors, people who contact the Academy, workshop customers, souvenir customers, certificate applicants and people who submit testimonials or other content.
 
-KPX Academy accepts registrations from people under 18. The registration process asks for an age band rather than an exact date of birth. Under-18 registration requires a parent, legal guardian or other authorized carer to complete the guardian authorization process before payment can proceed.
+The Academy's current registration form asks a student to select one of these age bands: under 13, 13–17, or 18 and above. It does not ask for an exact date of birth. The current registration policy requires a designated guardian for students under 18. Adult students are not required to provide guardian details or guardian authorization.
 
-## 3. Information we may collect
+## 3. Personal information we collect
 
-Depending on the service used, we may process:
+The information depends on the service used and may include:
 
-- Student registration: name, email address, selected training programme, declared age band and registration/payment status.
-- Parent or guardian: name, email address and stated relationship to the student; verification and authorization records.
-- Payment: payment reference, amount, currency, status, provider reference and information returned by the payment provider. KPX Academy should not request or store full card numbers or card security codes.
-- Training access: programme details and delivery information, including a programme's private Telegram access link where applicable.
-- Certificates: student name and email, programme, proof-of-work files, file metadata, review notes and certificate details.
-- Workshops: contact name, email, WhatsApp number, event and venue details, booking notes and payment status.
-- Souvenirs: customer name, email, WhatsApp number, order/enquiry details, custom-design descriptions and uploaded reference images.
-- Testimonials and media: name, role, rating, message and image/media where submitted or separately authorized.
-- Website and security: technical logs, request metadata, administrator authentication/session information and security events.
+### Student registration and training
+- Student name and email address.
+- Selected training programme and related registration status.
+- Declared age band and who made the age declaration.
+- A record of the Privacy Notice acknowledgement and Student Terms acceptance, including the exact document version, document identifier, content hash and capture time.
+- Programme delivery information and communications needed to administer the training.
 
-The exact data fields and purposes must be checked against the live application before publication.
+### Parent or guardian information
+- Guardian full name, email address and stated relationship to the student.
+- Guardian verification status and the time/method of verification.
+- Guardian authorization and consent records linked to the relevant student registration and exact document versions.
+- Limited verification-challenge metadata. Verification codes and challenge tokens are not intended to be retained in readable form after use.
 
-## 4. Why we use the information
+### Payments
+- Payment reference, provider reference, amount, currency, status and payment timestamps.
+- Payment-provider responses needed to verify and reconcile a transaction.
+- The Academy uses Paystack for the payment flow. The Academy should not ask students to send card numbers, card security codes, passwords or one-time banking codes to staff.
 
-We use personal information to:
+### Other Academy services, where used
+- Certificate applications: student/programme details, proof-of-work files and file metadata, submission notes, review notes and certificate records.
+- Workshops: customer contact details, booking/event details, venue information, notes and payment status.
+- Souvenirs: customer contact details, order/enquiry details, custom-design descriptions and uploaded reference media.
+- Testimonials or publicity submissions: name, role, rating, message and any image or media supplied for that purpose.
 
-- respond to programme enquiries and process registration;
-- administer course payments and reconcile transactions;
-- provide training access and important course communications;
-- administer workshops, souvenir orders and customer support;
-- review certificate applications and issue certificates;
-- protect the website, prevent fraud and maintain security;
-- respond to privacy requests and comply with applicable legal obligations;
-- publish testimonials, images or videos only where a valid, separate permission or other lawful basis has been established;
-- send optional marketing communications only where the required consent or other lawful basis is established.
+### Website, communications and security
+- Messages sent to the Academy and records needed to respond.
+- Technical request, diagnostic, security and administrator-session records.
+- Essential cookie/session data used for authentication, security and service operation.
 
-## 5. Legal bases
+The Academy must keep its live data inventory aligned with the actual fields and features enabled in production. It must not collect additional information merely because a field appears in this draft.
 
-The legal basis depends on the purpose and the person's circumstances. It may include steps requested before entering a contract, performance of a contract, compliance with legal obligations, legitimate interests assessed against the individual's rights, and consent for optional uses.
+## 4. Why we use information and our lawful bases
 
-For children, KPX Academy will apply the requirements of the Nigeria Data Protection Act 2023 and applicable NDPC guidance. The precise basis and any applicable statutory exception must be confirmed by counsel. Guardian authorization for course registration must not be treated as blanket consent for unrelated marketing or publicity.
+The applicable lawful basis must be selected for each purpose under NDPA section 25 and documented in the Academy's record of processing activities. Depending on the specific processing, the intended bases include:
 
-## 6. Children and guardian involvement
+| Purpose | Intended lawful basis — subject to counsel/compliance confirmation |
+|---|---|
+| Responding to enquiries and taking steps requested before registration | Steps at the data subject's request before a contract |
+| Creating and administering a student's registration, training access and programme communications | Contract performance or steps requested before contract |
+| Processing, verifying and reconciling programme payments | Contract performance and, where applicable, legal obligations |
+| Maintaining appropriate security, preventing abuse/fraud and investigating incidents | Legitimate interests, following a documented balancing assessment |
+| Maintaining records needed for tax, accounting, regulatory or legal obligations | Compliance with a legal obligation, where applicable |
+| Guardian authorization where the Academy relies on consent for a child's personal data | Consent of the parent/legal guardian as required by NDPA section 31, subject to applicable exceptions and legal review |
+| Optional marketing, testimonials, photographs or video publicity | Separate, specific consent or another independently verified lawful basis; never bundled into course registration |
+| Non-essential analytics or tracking technologies | Consent where required by the NDPA and GAID 2025 |
 
-For students under 18, KPX Academy requires guardian details and an affirmative guardian authorization before payment initialization. A one-time code is sent to the guardian email address. This verifies access to that mailbox; it does not independently establish legal identity or prove legal guardianship. The person completing the process must declare that they have authority to act for the student.
+A Privacy Notice acknowledgement confirms that the notice was made available and acknowledged. It is not blanket consent for every use of personal information. The Academy will not make a service conditional on consent to unrelated optional processing.
 
-KPX Academy does not collect an exact date of birth through the current registration flow. If additional age or authority evidence becomes necessary, the Academy should request only information proportionate to the risk and explain the purpose and retention.
+## 5. Children and guardian involvement
 
-## 7. Who may receive information
+The current Academy registration policy requires a parent, legal guardian or other legally authorized carer to complete the guardian authorization process for a student declared under 18. Adult students (18 and above) complete their own registration and are not asked for guardian authorization.
 
-Information may be shared with service providers that support the service, including:
+The current process sends a one-time code to the guardian email address. A successful code confirms access to that mailbox; it does **not**, by itself, prove the person's legal identity or establish that the person is the student's parent or legal guardian. The guardian must separately declare their authority. The Academy must determine and document any proportionate additional verification process required by the risk and applicable law.
 
-- Paystack for payment initialization and transaction verification;
-- Resend for transactional email delivery;
-- Cloudinary for media and document storage/delivery;
-- the Academy's actual hosting provider and PostgreSQL database provider;
-- professional advisers, regulators, law enforcement or other recipients where legally required or necessary to protect rights and safety.
+The Academy does not currently collect an exact date of birth or a separate emergency-contact field in the student registration flow. Any future collection must be necessary, proportionate, explained and approved before implementation.
 
-The exact hosting/database vendors, subprocessors, processing countries, contract terms and transfer safeguards must be verified before publication. Do not publish a provider list that has not been checked against production configuration and contracts.
+The under-18 rule and age-verification method must be reviewed by Nigerian counsel against NDPA section 31, the Child's Rights Act and applicable NDPC guidance. The statutory treatment of children, capacity, educational services and any applicable exceptions must not be inferred from the software age bands alone.
 
-## 8. International transfers
+## 6. Service providers and disclosures
 
-Some service providers may process information outside Nigeria. The countries, transfer mechanism, safeguards and provider terms must be documented here after the Academy verifies its actual service configuration and obtains appropriate advice.
+The production application configuration and code identify the following service providers:
 
-[[PLACEHOLDER: VERIFIED INTERNATIONAL TRANSFER DETAILS AND SAFEGUARDS]]
+- **Paystack** — payment initialization and transaction verification.
+- **Resend** — transactional email delivery, including guardian verification messages.
+- **Cloudinary** — media/file storage and delivery for supported Academy features.
+- **Render** — hosting of the backend API service.
+- **Neon** — PostgreSQL database hosting.
 
-## 9. How long we keep information
+These names reflect technical integrations, not a completed legal assessment of each provider's processor/controller role. Before publication, the Academy must verify the exact legal entities, services enabled, data categories sent to each provider, contractual data-processing terms, subprocessors, processing locations, security commitments and transfer safeguards.
 
-We keep information only for as long as necessary for the stated purpose, legal obligations, dispute resolution and legitimate recordkeeping. Exact periods must be set in a documented retention schedule and reviewed for each data category.
+Information may also be disclosed to the Academy's professional advisers, auditors, insurers, regulators, law-enforcement authorities or courts where required or permitted by law, or where necessary to establish, exercise or defend legal claims.
 
-[[PLACEHOLDER: APPROVED RETENTION PERIODS BY DATA CATEGORY]]
+We do not sell student or guardian personal information.
 
-Payment and accounting records may need to be retained where required by law even when a person requests erasure. Where full deletion is not appropriate, the Academy should consider restriction or anonymization where lawful.
+## 7. International transfers
 
-## 10. Security
+The Academy's backend and database are hosted by third-party providers, and some providers may process or support data from outside Nigeria. The exact countries, support-access locations, subprocessors and applicable transfer mechanisms have not yet been verified for this draft.
 
-KPX Academy uses technical and organizational safeguards intended to protect information against unauthorized access, alteration, disclosure, loss or misuse. Access is restricted according to role and operational need. No online system can be guaranteed completely secure.
+Before publication, the Academy must document the transfer destination(s), the applicable NDPA sections 41–43 basis, adequacy assessment where relevant, contractual safeguards and any required notices or regulatory steps. No statement that a transfer is protected or lawful should be made until that assessment is complete.
 
-## 11. Your rights
+## 8. Storage, security and retention
 
-Subject to applicable law and any lawful exceptions, you may have rights to request access, correction, erasure, restriction, objection, portability, information about processing and withdrawal of consent. A parent or guardian may make a request on behalf of a child where legally authorized.
+The Academy uses access-controlled administrative functions, authentication/session controls, role-based authorization, audit records and security controls in its application. It seeks to protect personal information against unauthorized access, alteration, disclosure, loss or misuse. No internet service can be guaranteed completely secure.
 
-Requests can be sent to [[PLACEHOLDER: PRIVACY CONTACT EMAIL]]. The Academy may need to verify the requester's identity or authority before acting. You may also lodge a complaint with the Nigeria Data Protection Commission.
+The Academy must maintain a retention schedule that links each data category to its purpose, lawful basis, retention trigger, period, deletion/anonymization/restriction method and legal-hold exception.
 
-## 12. Automated decisions
+**The Academy has not yet approved retention periods by data category. This notice is not publishable until the schedule is completed.** The schedule must cover, at minimum:
+- registrations, age assessments, guardian records and consent evidence;
+- payment and accounting records;
+- email/outbox and security logs;
+- certificate submissions, proof files and issued certificates;
+- workshop and souvenir records;
+- testimonials and media;
+- privacy requests and legal/audit records.
 
-The current registration process does not make decisions about students solely through automated profiling. This statement must be reviewed if automated eligibility, scoring, recommendation or exclusion systems are introduced.
+Information will not be kept longer than necessary for its purpose, subject to statutory obligations, dispute resolution, legal claims and documented legal holds. A request for deletion may be limited where the Academy must retain particular records by law or for a lawful claim.
 
-## 13. Cookies and similar technologies
+## 9. Your privacy rights and how to make a request
 
-The Academy will explain non-essential cookies, analytics, pixels and similar technologies in a separate notice where they are used. The website's actual cookie inventory must be audited before this section is finalized.
+Subject to the NDPA and applicable exceptions, you may have the right to:
+- request confirmation and access to your personal information;
+- request correction of inaccurate or incomplete information;
+- request erasure where applicable;
+- request restriction of processing;
+- object to processing, including direct marketing;
+- withdraw consent where consent is the lawful basis;
+- request portability where the statutory conditions apply;
+- ask questions or complain about the Academy's handling of personal information.
 
-## 14. Changes and contact
+You may submit a request through the Academy's **Privacy Request** page or contact the designated privacy contact listed in Section 1. The Academy may need to verify your identity and, where a guardian acts for a child, their authority. Do not send passwords, card details, one-time banking codes or identity-document copies through an ordinary website message.
 
-This notice may be updated by publishing a new version with an effective date. The version applicable to a registration will be retained with the associated acknowledgement/consent evidence.
+Withdrawing consent does not invalidate processing lawfully completed before withdrawal. It also does not automatically require deletion of records the Academy must retain under law or for a lawful claim.
 
-Contact: [[PLACEHOLDER: LEGAL CONTROLLER NAME, POSTAL ADDRESS AND PRIVACY EMAIL]].
+## 10. Cookies, analytics and similar technologies
+
+The application uses cookie/session functionality for administrator authentication and security. A complete live browser inventory of cookies, local storage, analytics, pixels, embedded services and third-party tracking has not yet been approved.
+
+Before publication, the Academy must audit production behavior and list each technology, provider, purpose, data collected, duration and whether consent is required. Non-essential analytics or advertising technologies must not be described as active unless verified, and consent must be obtained where required by law and GAID 2025. A separate Cookie Notice should be published if the inventory shows it is necessary.
+
+## 11. Automated decisions
+
+The current student registration flow uses a declared age band and server-side eligibility checks. The Academy has not identified a solely automated decision-making process with legal or similarly significant effects for students in this flow. This statement must be reassessed if automated profiling, eligibility scoring or automated exclusion is introduced.
+
+## 12. Personal data breaches
+
+The Academy will assess and record suspected personal data breaches, contain and investigate them, preserve relevant evidence and take steps to mitigate harm.
+
+Where NDPA section 40 applies, the Academy will notify the Nigeria Data Protection Commission within 72 hours of becoming aware of a breach likely to result in a risk to individuals' rights and freedoms. Where a breach is likely to result in a high risk to a data subject, the Academy will communicate it to affected individuals in plain and clear language as required by section 40, subject to applicable law. The Academy will also require relevant processors to notify it and provide information needed to meet its obligations.
+
+## 13. Complaints
+
+Please first contact the Academy using the designated privacy contact in Section 1 so the concern can be reviewed. You also have the right to lodge a complaint with the **Nigeria Data Protection Commission (NDPC)** in accordance with the NDPA.
+
+## 14. Changes to this notice
+
+The Academy may issue a new version when its processing activities, services or legal obligations change. The version applicable to a registration will be retained with the associated acknowledgement record. Material changes will be communicated in an appropriate manner.
+
+## 15. Publication details
+
+- Document type: PRIVACY_NOTICE
+- Version: 0.1.0-draft
+- Status: Not approved; not published; not effective
+- Effective date: To be set only after approval and publication
+- Last draft review: 5 December 2026
+
+**Required before approval:** complete the controller identity and contact block; approve the retention schedule; verify processor contracts, locations and transfer safeguards; complete the cookie/analytics inventory; approve the lawful-basis mapping and child-protection process; and obtain qualified Nigerian legal and privacy/compliance review.
