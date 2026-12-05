@@ -24,6 +24,16 @@ test("under-18 checkout is blocked until guardian mailbox verification and conse
     },
   });
   const legalActor = { id: legalAdmin.id, role: legalAdmin.role };
+  const legalSubmitter = await prisma.adminUser.create({
+    data: {
+      name: "Guardian Registration Legal Submitter",
+      email: "guardian-submitter-" + suffix + "@example.invalid",
+      passwordHash: "integration-test-hash",
+      role: "ADMIN",
+      active: true,
+    },
+  });
+  const submitActor = { id: legalSubmitter.id, role: legalSubmitter.role };
   const program = await prisma.trainingProgram.create({
     data: {
       title: "Guardian Gate Integration",
@@ -42,8 +52,8 @@ test("under-18 checkout is blocked until guardian mailbox verification and conse
       title,
       content,
       effectiveAt: now,
-    }, legalActor);
-    await legalDocumentService.submitForReview(draft.id, legalActor);
+    }, submitActor);
+    await legalDocumentService.submitForReview(draft.id, submitActor);
     await legalDocumentService.approveDocument(draft.id, {
       legalCounselReviewConfirmed: true,
       privacyReviewConfirmed: true,
