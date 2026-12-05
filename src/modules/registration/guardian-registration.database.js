@@ -229,4 +229,33 @@ test("under-18 checkout is blocked until guardian mailbox verification and conse
     where: { registrationId: adultReady.registration.id },
   });
   assert.equal(adultConsentCount, 2);
+
+  // Publishing a replacement guardian document must not rewrite the historical
+  // consent event. The existing minor registration must obtain fresh acceptance.
+  const replacementAuthorization = await createPublishedDocument(
+    "GUARDIAN_AUTHORIZATION",
+    "Replacement Guardian Authorization",
+    adultSuffix + "-replacement",
+  );
+  const previousAuthorizationConsent = await prisma.consentEvent.findUnique({
+    where: { id: consent.id },
+  });
+  assert.equal(previousAuthorizationConsent.legalDocumentId, authorizationDocument.id);
+
+  const replacementPending = await registrationService.prepareRegistration(input);
+  assert.equal(replacementPending.guardianVerificationRequired, true);
+  assert.equal(typeof replacementPending.verificationToken, "string");
+  const replacementChallenge = await prisma.guardianVerificationChallenge.findFirst({
+    where: {
+      guardianId: guardian.id,
+      consumedAt: null,
+    },
+    orderBy: { createdAt: "desc" },
+  });
+  assert.ok(replacementChallenge);
+  assert.notEqual(replacementAuthorization.id, authorizationDocument.id);
+  const preservedAuthorizationConsent = await prisma.consentEvent.findUnique({
+    where: { id: consent.id },
+  });
+  assert.equal(preservedAuthorizationConsent.legalDocumentId, authorizationDocument.id);
 });
