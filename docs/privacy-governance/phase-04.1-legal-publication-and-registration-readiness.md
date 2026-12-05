@@ -105,7 +105,7 @@ Existing historical `DRAFT`, `PUBLISHED` and `RETIRED` rows are not rewritten. E
 
 - `ADMIN` and `SUPER_ADMIN`: create and edit drafts, submit drafts for review, view document register and audit history.
 - `SUPER_ADMIN` only: request changes, approve, publish and withdraw.
-- Submission checks content hash and rejects unresolved bracketed placeholders, TODO/TBD, and known placeholder markers.
+- Submission checks the content hash, rejects unresolved bracketed placeholders/TODO/TBD markers, and requires document-type-specific headings for all required privacy, student-terms or guardian-authorization sections.
 - Content becomes immutable after submission. A reviewer can return a document to `DRAFT` with a reason; a new review submission is then required.
 - Approval requires three explicit attestations: qualified Nigerian legal counsel review, privacy/compliance representative review and Academy factual verification, plus an internal approval-reference value.
 - The reference is an audit pointer and administrator attestation, not independent proof of legal advice or regulatory approval.
@@ -233,7 +233,7 @@ The public registration page continues to display the actual published document 
 
 Updated/added coverage includes:
 - draft creation and hash calculation;
-- rejection of unresolved single- and double-bracket placeholders;
+- rejection of incomplete document section sets and unresolved single- and double-bracket placeholders;
 - direct publication from draft rejected;
 - review submission;
 - ADMIN approval denied;
