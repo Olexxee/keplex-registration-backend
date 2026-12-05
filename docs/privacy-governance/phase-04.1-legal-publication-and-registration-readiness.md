@@ -45,7 +45,7 @@ The drafts and workflow were checked against the Nigeria Data Protection Act 202
 - Sections 34–38: data subject rights.
 - Sections 39–40: security and personal data breach response, including the 72-hour Commission notification where the statutory risk threshold is met and communication to individuals where high risk exists.
 - Sections 41–43: international transfers.
-- Section 44–45: registration obligations for data controllers/processors of major importance.
+- Section 44: registration of data controllers/processors of major importance; section 45: related fees and levies.
 - Section 46: complaints to the Commission.
 
 The NDPC General Application and Implementation Directive (GAID) 2025 was also considered, including Article 11 (DPO designation for controllers/processors of major importance), Article 16–18 (lawful bases and consent), Article 19 (cookies and tracking tools), Article 27 (information to data subjects), Article 28 (DPIA), Article 33 (breach notification), Article 34 (data-processing agreements) and Article 45 (cross-border transfers).
