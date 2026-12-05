@@ -156,15 +156,14 @@ test("privacy governance constraints and immutable evidence are enforced by Post
   }));
   await assert.rejects(prisma.adminAuditEvent.delete({ where: { id: audit.id } }));
 
-  // Published legal text is immutable; retirement is permitted, reactivation is not.
+  // Published legal text is immutable; authorized withdrawal records its timestamp.
   await assert.rejects(prisma.legalDocument.update({
     where: { id: document.id },
     data: { content: "Changed after publication" },
   }));
-  await prisma.legalDocument.update({
-    where: { id: document.id },
-    data: { status: "RETIRED" },
-  });
+  const retiredDocument = await legalDocumentService.retireDocument(document.id, legalActor);
+  assert.equal(retiredDocument.status, "RETIRED");
+  assert.ok(retiredDocument.retiredAt);
   await assert.rejects(prisma.legalDocument.update({
     where: { id: document.id },
     data: { status: "PUBLISHED" },
