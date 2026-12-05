@@ -99,7 +99,7 @@ The under-18 rule and age-verification method must be reviewed by Nigerian couns
 
 The production application configuration and code identify the following service providers:
 
-- **Paystack** — payment initialization and transaction verification.
+- **Paystack** — payment processing, payment initialization and transaction verification.
 - **Resend** — transactional email delivery, including guardian verification messages.
 - **Cloudinary** — media/file storage and delivery for supported Academy features.
 - **Render** — hosting of the backend API service.
