@@ -12,7 +12,8 @@ after(async () => {
 test("privacy governance constraints and immutable evidence are enforced by PostgreSQL", async () => {
   const suffix = randomUUID();
   const now = new Date();
-  const content = getCompleteLegalDocumentTestContent("PRIVACY_NOTICE");
+  const documentVersion = `t-${suffix.slice(0, 32)}`;
+  const content = getCompleteLegalDocumentTestContent("PRIVACY_NOTICE", documentVersion, now);
   const contentHash = createHash("sha256").update(content, "utf8").digest("hex");
 
   const program = await prisma.trainingProgram.create({
@@ -76,7 +77,7 @@ test("privacy governance constraints and immutable evidence are enforced by Post
   const submitActor = { id: legalSubmitter.id, role: legalSubmitter.role };
   const draft = await legalDocumentService.createDraft({
     documentType: "PRIVACY_NOTICE",
-    version: `t-${suffix.slice(0, 32)}`,
+    version: documentVersion,
     title: "Integration Privacy Notice",
     content,
     effectiveAt: now,
