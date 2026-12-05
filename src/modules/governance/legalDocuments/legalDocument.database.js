@@ -47,6 +47,29 @@ test("legal documents require review and super-admin approval before immutable p
     BadRequestError,
   );
 
+  const missingEffectiveDateDraft = await legalDocumentService.createDraft({
+    documentType: "PRIVACY_NOTICE",
+    version: "no-effective-" + suffix.slice(0, 20),
+    title: "Privacy Notice without registry effective date",
+    content: getCompleteLegalDocumentTestContent("PRIVACY_NOTICE", "no-effective-" + suffix.slice(0, 20), now),
+  }, actor);
+  await assert.rejects(
+    legalDocumentService.submitForReview(missingEffectiveDateDraft.id, actor),
+    BadRequestError,
+  );
+
+  const mismatchedVersionDraft = await legalDocumentService.createDraft({
+    documentType: "PRIVACY_NOTICE",
+    version: "registry-" + suffix.slice(0, 20),
+    title: "Privacy Notice with mismatched content version",
+    content: getCompleteLegalDocumentTestContent("PRIVACY_NOTICE", "content-version-mismatch", now),
+    effectiveAt: now,
+  }, actor);
+  await assert.rejects(
+    legalDocumentService.submitForReview(mismatchedVersionDraft.id, actor),
+    BadRequestError,
+  );
+
   const incompletePrivacyDraft = await legalDocumentService.createDraft({
     documentType: "PRIVACY_NOTICE",
     version: "incomplete-" + suffix.slice(0, 23),
