@@ -27,6 +27,23 @@ BEGIN
     RAISE EXCEPTION 'Published legal documents may only be retired';
   END IF;
 
+  IF OLD."status"::text = 'DRAFT' AND NEW."status"::text = 'IN_REVIEW' AND NEW."submittedAt" IS NULL THEN
+    RAISE EXCEPTION 'Review submission requires a submission timestamp';
+  END IF;
+  IF OLD."status"::text = 'IN_REVIEW' AND NEW."status"::text = 'DRAFT' AND NEW."reviewedAt" IS NULL THEN
+    RAISE EXCEPTION 'Returning a document to draft requires a review timestamp';
+  END IF;
+  IF OLD."status"::text = 'IN_REVIEW' AND NEW."status"::text = 'APPROVED' AND
+    (NEW."reviewedAt" IS NULL OR NEW."approvedAt" IS NULL) THEN
+    RAISE EXCEPTION 'Approval requires review and approval timestamps';
+  END IF;
+  IF OLD."status"::text = 'APPROVED' AND NEW."status"::text = 'PUBLISHED' AND NEW."publishedAt" IS NULL THEN
+    RAISE EXCEPTION 'Publication requires a publication timestamp';
+  END IF;
+  IF OLD."status"::text = 'PUBLISHED' AND NEW."status"::text = 'RETIRED' AND NEW."retiredAt" IS NULL THEN
+    RAISE EXCEPTION 'Withdrawal requires a withdrawal timestamp';
+  END IF;
+
   IF (OLD."status"::text <> 'DRAFT' OR NEW."status"::text <> OLD."status"::text) AND (
     NEW."documentType" IS DISTINCT FROM OLD."documentType" OR
     NEW."version" IS DISTINCT FROM OLD."version" OR
