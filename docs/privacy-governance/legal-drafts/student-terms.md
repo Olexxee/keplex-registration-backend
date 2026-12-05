@@ -122,7 +122,7 @@ Nothing in these terms excludes or limits a right, remedy or liability that cann
 
 Students and guardians may raise programme, payment, conduct or access complaints through the Academy's confirmed support channel.
 
-The production organization profile currently lists **info@kpxacademy.com.ng** as the public contact email and **+2348101064798** as the telephone number. The Academy must confirm the correct support address, escalation process and whether these details should be used for contractual notices.
+The production organization profile currently lists **info@kpxacademy.com.ng** as the public contact email and **+2348101064798** as the telephone number. [[ACADEMY TO CONFIRM THE SUPPORT ADDRESS, ESCALATION PROCESS AND WHETHER THESE DETAILS SHOULD BE USED FOR CONTRACTUAL NOTICES.]]
 
 ## 13. Governing law and dispute resolution
 
