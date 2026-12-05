@@ -63,6 +63,7 @@ export const listLegalDocumentAuditHistory = (documentId, tx = prisma) =>
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],
     select: {
       id: true,
+      actorAdminId: true,
       actorNameSnapshot: true,
       actorRoleSnapshot: true,
       action: true,
