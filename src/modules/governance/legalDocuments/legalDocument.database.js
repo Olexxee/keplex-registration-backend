@@ -89,6 +89,10 @@ test("legal documents require review and super-admin approval before immutable p
     approvalReference: "review-" + suffix,
   };
   await assert.rejects(
+    legalDocumentService.approveDocument(draft.id, {}, superActor),
+    BadRequestError,
+  );
+  await assert.rejects(
     legalDocumentService.approveDocument(draft.id, evidence, actor),
     ForbiddenError,
   );
@@ -138,7 +142,7 @@ test("legal documents require review and super-admin approval before immutable p
 
   const auditEvents = await prisma.adminAuditEvent.findMany({
     where: { targetType: "LegalDocument", targetId: draft.id },
-    orderBy: { createdAt: "asc" },
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
   });
   assert.deepEqual(
     auditEvents.map((event) => event.action),
@@ -155,5 +159,7 @@ test("legal documents require review and super-admin approval before immutable p
     ],
   );
   assert.ok(auditEvents.every((event) => event.outcome === "SUCCESS"));
+  const changesRequested = auditEvents.find((event) => event.action === "LEGAL_DOCUMENT_CHANGES_REQUESTED");
+  assert.equal(changesRequested.reason, "Update the verified controller contact and confirm the processor list.");
   assert.ok(auditEvents.every((event) => [admin.name, superAdmin.name].includes(event.actorNameSnapshot)));
 });
