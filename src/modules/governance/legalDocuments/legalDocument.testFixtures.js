@@ -9,6 +9,7 @@ const sections = {
     "## Service providers, payment processing, data sharing and disclosures",
     "## Storage, security and retention periods",
     "## Student and guardian privacy rights, access, correction and deletion",
+    "Individuals may request access, request correction and request erasure of their personal information.",
     "## Cookies and website analytics",
     "## Personal data breaches and response procedure",
     "## Complaints and regulatory escalation",
