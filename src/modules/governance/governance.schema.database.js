@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { createHash, randomUUID } from "node:crypto";
 import { prisma } from "../../config/prisma.js";
 import * as legalDocumentService from "./legalDocuments/legalDocument.service.js";
+import { getCompleteLegalDocumentTestContent } from "./legalDocuments/legalDocument.testFixtures.js";
 
 after(async () => {
   await prisma.$disconnect();
@@ -11,7 +12,7 @@ after(async () => {
 test("privacy governance constraints and immutable evidence are enforced by PostgreSQL", async () => {
   const suffix = randomUUID();
   const now = new Date();
-  const content = "KPX Academy privacy notice integration fixture";
+  const content = getCompleteLegalDocumentTestContent("PRIVACY_NOTICE");
   const contentHash = createHash("sha256").update(content, "utf8").digest("hex");
 
   const program = await prisma.trainingProgram.create({
@@ -77,7 +78,7 @@ test("privacy governance constraints and immutable evidence are enforced by Post
     documentType: "PRIVACY_NOTICE",
     version: `t-${suffix.slice(0, 32)}`,
     title: "Integration Privacy Notice",
-    content: (content + ". ").repeat(4),
+    content,
     effectiveAt: now,
   }, submitActor);
   await legalDocumentService.submitForReview(draft.id, submitActor);
