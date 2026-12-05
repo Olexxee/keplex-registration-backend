@@ -1261,8 +1261,7 @@ The Prisma datasource reads `DATABASE_URL` for runtime connections and `DIRECT_U
 
 
 
-Legal-document governance and working policy drafts are tracked in [Phase 04](docs/privacy-governance/phase-04-legal-document-governance.md). The documents remain drafts and are not approved for publication.
-
+Legal-document registry and working policy drafts are tracked in [Phase 04](docs/privacy-governance/phase-04-legal-document-governance.md). The documents remain drafts and are not approved for publication. The explicit review/approval/publication lifecycle, age-aware registration readiness, endpoint contracts, migrations and production release gates are documented in [Phase 04.1](docs/privacy-governance/phase-04.1-legal-publication-and-registration-readiness.md).
 
 Privacy request intake and manual case workflow are documented in [Phase 05](docs/privacy-governance/phase-05-privacy-requests.md). The current workflow does not automatically export, correct or erase records.
 
