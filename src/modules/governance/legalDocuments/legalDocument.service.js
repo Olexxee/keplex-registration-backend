@@ -16,7 +16,7 @@ const assertPublishableContent = (document) => {
   if (!document.title?.trim() || document.content?.trim().length < 100) {
     throw new BadRequestError("A legal document must have a title and at least 100 characters of content before publication");
   }
-  if (/\[\[[\s\S]*?\]\]|\bTODO\b|TO BE CONFIRMED|PLACEHOLDER/i.test(document.content)) {
+  if (/\[[^\]]+\]|\bTODO\b|\bTBD\b|TO BE CONFIRMED|PLACEHOLDER/i.test(document.content)) {
     throw new BadRequestError("The legal document still contains unresolved placeholders and cannot be published");
   }
   const computedHash = contentHash(document.content);
@@ -77,7 +77,7 @@ export const updateDraft = async (id, data, actor) => {
     const existing = await db.findLegalDocumentById(id, tx);
     if (!existing) throw new NotFoundError("Legal document not found");
     if (existing.status !== "DRAFT") {
-      throw new ConflictError("Published or retired legal documents are immutable. Create a new version instead.");
+      throw new ConflictError("Only draft legal documents can be edited. Return a document to draft through the review workflow before changing it.");
     }
 
     const nextContent = data.content ?? existing.content;
