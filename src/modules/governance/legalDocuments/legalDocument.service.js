@@ -83,12 +83,12 @@ const assertPublishableContent = (document) => {
       throw new BadRequestError("Set a valid effective date before submitting this registration document for review");
     }
 
-    const versionLine = document.content.match(/^Version:\\s*(.+)$/im);
+    const versionLine = document.content.match(/^Version:\s*(.+)$/im);
     if (!versionLine || versionLine[1].trim() !== document.version || /draft|tbd|placeholder/i.test(versionLine[1])) {
       throw new BadRequestError("The document's Version line must match its registry version and cannot be a draft label");
     }
 
-    const effectiveDateLine = document.content.match(/^Effective date:\\s*(.+)$/im);
+    const effectiveDateLine = document.content.match(/^Effective date:\s*(.+)$/im);
     const contentEffectiveDate = effectiveDateLine ? new Date(effectiveDateLine[1].trim()) : null;
     if (
       !contentEffectiveDate ||
