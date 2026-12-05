@@ -47,6 +47,17 @@ test("legal documents require review and super-admin approval before immutable p
     BadRequestError,
   );
 
+  const incompletePrivacyDraft = await legalDocumentService.createDraft({
+    documentType: "PRIVACY_NOTICE",
+    version: "incomplete-" + suffix.slice(0, 23),
+    title: "Incomplete Privacy Notice",
+    content: ("This content is long enough but does not contain the required privacy notice sections. ").repeat(2),
+  }, actor);
+  await assert.rejects(
+    legalDocumentService.submitForReview(incompletePrivacyDraft.id, actor),
+    BadRequestError,
+  );
+
   const singleBracketDraft = await legalDocumentService.createDraft({
     documentType: "STUDENT_TERMS",
     version: "placeholder-" + suffix.slice(0, 25),
