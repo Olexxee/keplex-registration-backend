@@ -230,6 +230,31 @@ test("under-18 checkout is blocked until guardian mailbox verification and conse
   });
   assert.equal(adultConsentCount, 2);
 
+  const replacementPrivacy = await createPublishedDocument(
+    "PRIVACY_NOTICE",
+    "Replacement Adult Privacy Notice",
+    adultSuffix + "-privacy-v2",
+  );
+  await assert.rejects(
+    registrationService.prepareRegistration(adultInput),
+    ConflictError,
+  );
+  const reacceptedAdultInput = {
+    ...adultInput,
+    privacyNoticeDocumentId: replacementPrivacy.id,
+  };
+  await registrationService.prepareRegistration(reacceptedAdultInput);
+  const preservedAdultConsent = await prisma.consentEvent.findMany({
+    where: {
+      registrationId: adultReady.registration.id,
+      purpose: "PRIVACY_ACKNOWLEDGEMENT",
+    },
+    orderBy: { createdAt: "asc" },
+  });
+  assert.equal(preservedAdultConsent.length, 2);
+  assert.ok(preservedAdultConsent.some((event) => event.legalDocumentId === adultPrivacy.id));
+  assert.ok(preservedAdultConsent.some((event) => event.legalDocumentId === replacementPrivacy.id));
+
   // Publishing a replacement guardian document must not rewrite the historical
   // consent event. The existing minor registration must obtain fresh acceptance.
   const replacementAuthorization = await createPublishedDocument(
