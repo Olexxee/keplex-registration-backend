@@ -12,6 +12,7 @@ after(async () => {
 
 test("legal documents require review and super-admin approval before immutable publication", async () => {
   const suffix = crypto.randomUUID();
+  const now = new Date();
   const admin = await prisma.adminUser.create({
     data: {
       name: "Legal Governance Test Admin",
@@ -130,7 +131,6 @@ test("legal documents require review and super-admin approval before immutable p
     ForbiddenError,
   );
 
-  const now = new Date();
   const version = "v-" + suffix.slice(0, 30);
   const initialContent = getCompleteLegalDocumentTestContent("PRIVACY_NOTICE", version, now);
   const draft = await legalDocumentService.createDraft({
