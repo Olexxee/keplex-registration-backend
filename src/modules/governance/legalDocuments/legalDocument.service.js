@@ -25,7 +25,7 @@ const assertPublishableContent = (document) => {
   }
 };
 
-const audit = async (actor, action, targetId, metadata, tx) => {
+const audit = async (actor, action, targetId, metadata, tx, reason = null) => {
   const admin = await tx.adminUser.findUnique({
     where: { id: actor.id },
     select: { name: true, role: true },
@@ -38,6 +38,7 @@ const audit = async (actor, action, targetId, metadata, tx) => {
     targetType: "LegalDocument",
     targetId,
     outcome: "SUCCESS",
+    reason,
     metadata,
   }, tx);
 };
@@ -120,6 +121,10 @@ export const submitForReview = async (id, actor) => {
 
 export const requestChanges = async (id, reason, actor) => {
   assertRole(actor, ["SUPER_ADMIN"], "Only a super administrator can return a legal document for changes");
+  if (typeof reason !== "string" || reason.trim().length < 10 || reason.trim().length > 1000) {
+    throw new BadRequestError("A review change request must include a reason between 10 and 1000 characters");
+  }
+  const normalizedReason = reason.trim();
   return prisma.$transaction(async (tx) => {
     const existing = await db.findLegalDocumentById(id, tx);
     if (!existing) throw new NotFoundError("Legal document not found");
@@ -129,15 +134,27 @@ export const requestChanges = async (id, reason, actor) => {
     await audit(actor, "LEGAL_DOCUMENT_CHANGES_REQUESTED", id, {
       documentType: updated.documentType,
       version: updated.version,
-      reason,
+      reason: normalizedReason,
       reviewedAt: reviewedAt.toISOString(),
-    }, tx);
+    }, tx, normalizedReason);
     return updated;
   });
 };
 
 export const approveDocument = async (id, evidence, actor) => {
   assertRole(actor, ["SUPER_ADMIN"], "Only a super administrator can approve legal documents");
+  const approvalReference = typeof evidence?.approvalReference === "string"
+    ? evidence.approvalReference.trim()
+    : "";
+  if (
+    evidence?.legalCounselReviewConfirmed !== true ||
+    evidence?.privacyReviewConfirmed !== true ||
+    evidence?.academyFactsVerified !== true ||
+    approvalReference.length < 3 ||
+    approvalReference.length > 120
+  ) {
+    throw new BadRequestError("Approval requires confirmed legal counsel review, privacy review, Academy fact verification and a valid review reference");
+  }
   return prisma.$transaction(async (tx) => {
     const existing = await db.findLegalDocumentById(id, tx);
     if (!existing) throw new NotFoundError("Legal document not found");
@@ -154,7 +171,7 @@ export const approveDocument = async (id, evidence, actor) => {
       documentType: updated.documentType,
       version: updated.version,
       contentHash: updated.contentHash,
-      approvalReference: evidence.approvalReference,
+      approvalReference,
       legalCounselReviewConfirmed: evidence.legalCounselReviewConfirmed,
       privacyReviewConfirmed: evidence.privacyReviewConfirmed,
       academyFactsVerified: evidence.academyFactsVerified,
