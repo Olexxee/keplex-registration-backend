@@ -137,7 +137,7 @@ The Academy may update these terms by preparing a new version, completing the re
 ## 15. Publication details
 
 - Document type: STUDENT_TERMS
-- Version: 0.1.0-draft
+- Version: [[ACADEMY TO SET THE FINAL PUBLISHED VERSION AND MATCH THE REGISTRY VERSION]]
 - Status: Not approved; not published; not effective
 - Effective date: To be set only after approval and publication
 - Last draft review: 5 December 2026
