@@ -40,7 +40,7 @@ The programme page and checkout should identify the programme, fee, currency, de
 
 Programmes may be delivered physically or online, depending on the programme configuration. Where a programme uses an online channel such as Telegram, the Academy will provide the relevant access instructions through its stated process. The current application sends a programme's configured private Telegram invite link after successful payment verification. Students must keep private invite links confidential and must not publish or forward them without permission.
 
-**Academy confirmation required:** [CONFIRM RULES FOR DATE/TIME CHANGES, INSTRUCTOR SUBSTITUTIONS, VENUE CHANGES, DELIVERY INTERRUPTIONS, MINIMUM PARTICIPATION REQUIREMENTS AND ACADEMY-CANCELLED PROGRAMMES.]
+**Academy confirmation required:** [[CONFIRM RULES FOR DATE/TIME CHANGES, INSTRUCTOR SUBSTITUTIONS, VENUE CHANGES, DELIVERY INTERRUPTIONS, MINIMUM PARTICIPATION REQUIREMENTS AND ACADEMY-CANCELLED PROGRAMMES.]]
 
 ## 4. Fees and payment
 
@@ -97,7 +97,7 @@ A certificate is not guaranteed solely by payment or registration. It is issued 
 
 The Academy may pause access or take proportionate action where necessary to protect students, staff, the integrity of a programme, the security of the platform or compliance with law. Any suspension or termination process must be fair, communicated with appropriate reasons and subject to applicable legal rights.
 
-**Academy confirmation required:** [APPROVE GROUNDS, NOTICE, URGENT SAFEGUARDS, REVIEW/CHALLENGE PROCESS AND FINANCIAL CONSEQUENCES OF SUSPENSION OR TERMINATION.]
+**Academy confirmation required:** [[APPROVE GROUNDS, NOTICE, URGENT SAFEGUARDS, REVIEW/CHALLENGE PROCESS AND FINANCIAL CONSEQUENCES OF SUSPENSION OR TERMINATION.]]
 
 ## 10. Privacy and optional publicity
 
