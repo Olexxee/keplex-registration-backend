@@ -70,6 +70,18 @@ test("legal documents require review and super-admin approval before immutable p
     BadRequestError,
   );
 
+  const mismatchedEffectiveDateDraft = await legalDocumentService.createDraft({
+    documentType: "PRIVACY_NOTICE",
+    version: "date-mismatch-" + suffix.slice(0, 16),
+    title: "Privacy Notice with mismatched effective date",
+    content: getCompleteLegalDocumentTestContent("PRIVACY_NOTICE", "date-mismatch-" + suffix.slice(0, 16), now),
+    effectiveAt: new Date(now.getTime() + 24 * 60 * 60 * 1000),
+  }, actor);
+  await assert.rejects(
+    legalDocumentService.submitForReview(mismatchedEffectiveDateDraft.id, actor),
+    BadRequestError,
+  );
+
   const incompletePrivacyDraft = await legalDocumentService.createDraft({
     documentType: "PRIVACY_NOTICE",
     version: "incomplete-" + suffix.slice(0, 23),
