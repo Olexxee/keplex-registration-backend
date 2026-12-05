@@ -81,7 +81,7 @@ The current registration form does not collect a separate emergency contact. No 
 
 ## 9. Withdrawal or change of authorization
 
-I may contact the Academy's designated privacy contact to ask a question, correct guardian details or request withdrawal of consent where consent is the applicable lawful basis. The Academy may need to verify my identity and authority before acting.
+I may submit a **CONSENT_WITHDRAWAL** request through the Academy's Privacy Request page or contact the designated privacy contact to ask a question, correct guardian details or request withdrawal of consent where consent is the applicable lawful basis. The Academy may need to verify my identity and authority before acting.
 
 Withdrawal may affect future processing or the student's ability to continue a programme where the processing is necessary to provide that service. It does not automatically cancel a payment, create a refund entitlement, reverse processing already lawfully completed or require deletion of records that must be retained under law or for a lawful claim. Any service or financial consequence must be explained and assessed under the published terms and refund policy.
 
