@@ -32,11 +32,30 @@ BEGIN
     NEW."version" IS DISTINCT FROM OLD."version" OR
     NEW."title" IS DISTINCT FROM OLD."title" OR
     NEW."content" IS DISTINCT FROM OLD."content" OR
-    NEW."contentHash" IS DISTINCT FROM OLD."contentHash" OR
-    NEW."effectiveAt" IS DISTINCT FROM OLD."effectiveAt" OR
-    NEW."publishedAt" IS DISTINCT FROM OLD."publishedAt"
+    NEW."contentHash" IS DISTINCT FROM OLD."contentHash"
   ) THEN
     RAISE EXCEPTION 'Legal-document content and identity are immutable after submission for review';
+  END IF;
+
+  IF NEW."effectiveAt" IS DISTINCT FROM OLD."effectiveAt" AND NOT (
+    OLD."status"::text = 'APPROVED' AND NEW."status"::text = 'PUBLISHED' AND
+    OLD."effectiveAt" IS NULL AND NEW."effectiveAt" IS NOT NULL
+  ) THEN
+    RAISE EXCEPTION 'A legal document effective date cannot be changed after review';
+  END IF;
+
+  IF NEW."publishedAt" IS DISTINCT FROM OLD."publishedAt" AND NOT (
+    OLD."status"::text = 'APPROVED' AND NEW."status"::text = 'PUBLISHED' AND
+    OLD."publishedAt" IS NULL AND NEW."publishedAt" IS NOT NULL
+  ) THEN
+    RAISE EXCEPTION 'Publication timestamp may only be set during publication';
+  END IF;
+
+  IF NEW."retiredAt" IS DISTINCT FROM OLD."retiredAt" AND NOT (
+    OLD."status"::text = 'PUBLISHED' AND NEW."status"::text = 'RETIRED' AND
+    OLD."retiredAt" IS NULL AND NEW."retiredAt" IS NOT NULL
+  ) THEN
+    RAISE EXCEPTION 'Withdrawal timestamp may only be set during withdrawal';
   END IF;
 
   RETURN NEW;
