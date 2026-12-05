@@ -57,6 +57,15 @@ test("legal documents require review and super-admin approval before immutable p
     BadRequestError,
   );
 
+  const ordinaryCitationDraft = await legalDocumentService.createDraft({
+    documentType: "WEBSITE_TERMS",
+    version: "citation-" + suffix.slice(0, 25),
+    title: "Terms with an ordinary citation",
+    content: ("This legal text contains an ordinary bracketed citation [1] and no unresolved template values. ").repeat(2),
+  }, actor);
+  const citationSubmitted = await legalDocumentService.submitForReview(ordinaryCitationDraft.id, actor);
+  assert.equal(citationSubmitted.status, "IN_REVIEW");
+
   const initialContent = "KPX Academy explains the purposes, lawful bases, recipients, retention, rights and contact details in this privacy notice. ".repeat(2);
   const draft = await legalDocumentService.createDraft({
     documentType: "PRIVACY_NOTICE",
