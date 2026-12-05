@@ -5,6 +5,7 @@ import { prisma } from "../../config/prisma.js";
 import { BadRequestError, ConflictError } from "../../classes/errorClasses.js";
 import * as paymentService from "../payment/payment.service.js";
 import * as registrationService from "./registration.service.js";
+import * as legalDocumentService from "../governance/legalDocuments/legalDocument.service.js";
 
 after(async () => {
   await prisma.$disconnect();
@@ -13,6 +14,16 @@ after(async () => {
 test("under-18 checkout is blocked until guardian mailbox verification and consent", async () => {
   const suffix = crypto.randomUUID();
   const now = new Date();
+  const legalAdmin = await prisma.adminUser.create({
+    data: {
+      name: "Guardian Registration Legal Test Admin",
+      email: "guardian-legal-" + suffix + "@example.invalid",
+      passwordHash: "integration-test-hash",
+      role: "SUPER_ADMIN",
+      active: true,
+    },
+  });
+  const legalActor = { id: legalAdmin.id, role: legalAdmin.role };
   const program = await prisma.trainingProgram.create({
     data: {
       title: "Guardian Gate Integration",
@@ -24,20 +35,22 @@ test("under-18 checkout is blocked until guardian mailbox verification and conse
     },
   });
   const createPublishedDocument = async (documentType, title, versionSuffix = suffix) => {
-    const content = `Test ${title}. This is an integration fixture for versioned legal acceptance.`;
-    const contentHash = crypto.createHash("sha256").update(content).digest("hex");
-    return prisma.legalDocument.create({
-      data: {
-        documentType,
-        version: `test-${documentType.slice(0, 4)}-${versionSuffix.slice(0, 20)}`,
-        title,
-        content,
-        contentHash,
-        status: "PUBLISHED",
-        effectiveAt: now,
-        publishedAt: new Date(),
-      },
-    });
+    const content = (`Test ${title}. This is an integration fixture for versioned legal acceptance. `).repeat(2);
+    const draft = await legalDocumentService.createDraft({
+      documentType,
+      version: `test-${documentType.slice(0, 4)}-${versionSuffix.slice(0, 20)}`,
+      title,
+      content,
+      effectiveAt: now,
+    }, legalActor);
+    await legalDocumentService.submitForReview(draft.id, legalActor);
+    await legalDocumentService.approveDocument(draft.id, {
+      legalCounselReviewConfirmed: true,
+      privacyReviewConfirmed: true,
+      academyFactsVerified: true,
+      approvalReference: "integration-" + versionSuffix.slice(0, 32),
+    }, legalActor);
+    return legalDocumentService.publishDocument(draft.id, legalActor);
   };
   const privacyDocument = await createPublishedDocument("PRIVACY_NOTICE", "Test Privacy Notice");
   const termsDocument = await createPublishedDocument("STUDENT_TERMS", "Test Student Terms");
