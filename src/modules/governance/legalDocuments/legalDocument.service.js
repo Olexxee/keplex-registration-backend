@@ -16,7 +16,7 @@ const assertPublishableContent = (document) => {
   if (!document.title?.trim() || document.content?.trim().length < 100) {
     throw new BadRequestError("A legal document must have a title and at least 100 characters of content before publication");
   }
-  if (/\[[^\]]+\]|\bTODO\b|\bTBD\b|TO BE CONFIRMED|PLACEHOLDER/i.test(document.content)) {
+  if (/\[\[[\s\S]*?\]\]|\[(?:ACADEMY|COUNSEL|CONFIRM|APPROVE|VERIFY|INSERT|PLACEHOLDER|TBD|TODO|DPO)\b[^\]]*\]|\bTODO\b|\bTBD\b|TO BE CONFIRMED|PLACEHOLDER/i.test(document.content)) {
     throw new BadRequestError("The legal document still contains unresolved placeholders and cannot be published");
   }
   const computedHash = contentHash(document.content);
