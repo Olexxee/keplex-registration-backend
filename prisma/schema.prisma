@@ -1234,6 +1234,8 @@ enum LegalDocumentType {
 }
 enum LegalDocumentStatus {
   DRAFT
+  IN_REVIEW
+  APPROVED
   PUBLISHED
   RETIRED
 }
@@ -1357,7 +1359,11 @@ model LegalDocument {
   contentHash  String              @db.VarChar(64)
   status       LegalDocumentStatus @default(DRAFT)
   effectiveAt  DateTime?
+  submittedAt  DateTime?
+  reviewedAt   DateTime?
+  approvedAt   DateTime?
   publishedAt  DateTime?
+  retiredAt    DateTime?
   createdAt    DateTime            @default(now())
   updatedAt    DateTime            @updatedAt
   consentEvents ConsentEvent[]
