@@ -20,10 +20,10 @@ The Academy's production organization profile currently displays the trading/org
 
 These are verified public-profile values, not proof of the Academy's registered legal identity or registered office.
 
-**The data controller's full legal name is still required:** [ACADEMY TO CONFIRM FULL REGISTERED LEGAL NAME].  
-**The complete postal/business address is still required:** [ACADEMY TO CONFIRM].  
-**Privacy contact:** [ACADEMY TO CONFIRM WHETHER info@kpxacademy.com.ng IS THE DESIGNATED PRIVACY CONTACT OR PROVIDE A DEDICATED ADDRESS].  
-**DPO status:** [CONFIRM WHETHER A DATA PROTECTION OFFICER OR DESIGNATED PRIVACY/COMPLIANCE CONTACT HAS BEEN APPOINTED AND WHETHER THE NDPA/GAID REQUIRES FORMAL DESIGNATION FOR THE ACADEMY].
+**The data controller's full legal name is still required:** [[ACADEMY TO CONFIRM FULL REGISTERED LEGAL NAME]].  
+**The complete postal/business address is still required:** [[ACADEMY TO CONFIRM]].  
+**Privacy contact:** [[ACADEMY TO CONFIRM WHETHER info@kpxacademy.com.ng IS THE DESIGNATED PRIVACY CONTACT OR PROVIDE A DEDICATED ADDRESS]].  
+**DPO status:** [[CONFIRM WHETHER A DATA PROTECTION OFFICER OR DESIGNATED PRIVACY/COMPLIANCE CONTACT HAS BEEN APPOINTED AND WHETHER THE NDPA/GAID REQUIRES FORMAL DESIGNATION FOR THE ACADEMY]].
 
 For this notice, “we”, “us” and “the Academy” mean the legal controller identified above, trading as KPX Academy.
 
@@ -109,7 +109,7 @@ These names reflect technical integrations, not a completed legal assessment of 
 
 Information may also be disclosed to the Academy's professional advisers, auditors, insurers, regulators, law-enforcement authorities or courts where required or permitted by law, or where necessary to establish, exercise or defend legal claims.
 
-**Academy confirmation required:** [CONFIRM WHETHER THE ACADEMY SELLS PERSONAL DATA OR SHARES IT FOR TARGETED ADVERTISING. DO NOT PUBLISH A “WE DO NOT SELL” STATEMENT UNTIL THIS HAS BEEN VERIFIED AND APPROVED.]
+**Academy confirmation required:** [[CONFIRM WHETHER THE ACADEMY SELLS PERSONAL DATA OR SHARES IT FOR TARGETED ADVERTISING. DO NOT PUBLISH A “WE DO NOT SELL” STATEMENT UNTIL THIS HAS BEEN VERIFIED AND APPROVED.]]
 
 ## 7. International transfers
 
