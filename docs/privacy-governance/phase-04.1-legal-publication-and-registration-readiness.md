@@ -256,7 +256,7 @@ Required validation before merge:
 - `node --test src/modules/registration/guardian-registration.database.js`
 - frontend `npm test`, TypeScript and production build, and ESLint for changed files.
 
-**CI has not yet been reported green. Do not merge until all required checks pass.**
+**Backend validation:** Backend CI and the full clean-PostgreSQL migration/integration workflow pass on the current implementation branch (5 December 2026). Frontend CI is still pending. Production migrations have not been applied. Do not merge/deploy the frontend before the backend migration and API are live.
 
 ## 10. Production publication procedure
 
