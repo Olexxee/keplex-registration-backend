@@ -159,6 +159,10 @@ export const approveDocument = async (id, evidence, actor) => {
     const existing = await db.findLegalDocumentById(id, tx);
     if (!existing) throw new NotFoundError("Legal document not found");
     if (existing.status !== "IN_REVIEW") throw new ConflictError("Only a document under review can be approved");
+    const submission = await db.findLatestLegalDocumentSubmission(id, tx);
+    if (!submission || submission.actorAdminId === actor.id) {
+      throw new ForbiddenError("A different administrator must approve a legal document than the administrator who submitted it");
+    }
     assertPublishableContent(existing);
     const reviewedAt = new Date();
     const approvedAt = reviewedAt;
