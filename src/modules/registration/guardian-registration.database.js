@@ -294,4 +294,66 @@ test("under-18 checkout is blocked until guardian mailbox verification and conse
   assert.ok(preservedAdultConsent.some((event) => event.legalDocumentId === adultPrivacy.id));
   assert.ok(preservedAdultConsent.some((event) => event.legalDocumentId === replacementPrivacy.id));
 
+  // Remove every guardian document from the current publication set. Adults must
+  // still register, while a new minor registration must fail with a typed blocker.
+  await legalDocumentService.retireDocument(replacementAuthorization.id, legalActor);
+  await legalDocumentService.retireDocument(authorizationDocument.id, legalActor);
+  const readinessWithoutGuardian = await legalDocumentService.getRegistrationDocuments();
+  assert.deepEqual(readinessWithoutGuardian.missingTypes, []);
+  assert.deepEqual(readinessWithoutGuardian.conditionalMissingTypes, ["GUARDIAN_AUTHORIZATION"]);
+
+  const minorWithoutGuardianProgram = await prisma.trainingProgram.create({
+    data: {
+      title: "Minor Missing Guardian Document",
+      slug: "minor-missing-guardian-" + crypto.randomUUID(),
+      price: "100.00",
+      currency: "NGN",
+      active: true,
+    },
+  });
+  await assert.rejects(
+    registrationService.prepareRegistration({
+      name: "Minor Without Guardian Document",
+      email: "minor-no-guardian-" + crypto.randomUUID() + "@example.invalid",
+      trainingProgramId: minorWithoutGuardianProgram.id,
+      ageBand: "AGE_13_TO_17",
+      ageDeclaredBy: "STUDENT",
+      guardian: {
+        fullName: "Parent Test",
+        email: "parent-" + crypto.randomUUID() + "@example.invalid",
+        relationship: "PARENT",
+      },
+      privacyNoticeDocumentId: readinessWithoutGuardian.documents.find((doc) => doc.documentType === "PRIVACY_NOTICE").id,
+      studentTermsDocumentId: readinessWithoutGuardian.documents.find((doc) => doc.documentType === "STUDENT_TERMS").id,
+      privacyNoticeAcknowledged: true,
+      studentTermsAccepted: true,
+    }),
+    (error) => error instanceof ConflictError &&
+      error.details?.some((detail) => detail.code === "LEGAL_DOCUMENT_UNAVAILABLE" &&
+        detail.documentType === "GUARDIAN_AUTHORIZATION" &&
+        detail.requiredFor === "MINOR_REGISTRATION"),
+  );
+
+  const adultWithoutGuardianProgram = await prisma.trainingProgram.create({
+    data: {
+      title: "Adult Without Guardian Document",
+      slug: "adult-no-guardian-" + crypto.randomUUID(),
+      price: "100.00",
+      currency: "NGN",
+      active: true,
+    },
+  });
+  const adultWithoutGuardian = await registrationService.prepareRegistration({
+    name: "Adult Without Guardian Authorization",
+    email: "adult-no-guardian-" + crypto.randomUUID() + "@example.invalid",
+    trainingProgramId: adultWithoutGuardianProgram.id,
+    ageBand: "AGE_18_PLUS",
+    ageDeclaredBy: "STUDENT",
+    privacyNoticeDocumentId: readinessWithoutGuardian.documents.find((doc) => doc.documentType === "PRIVACY_NOTICE").id,
+    studentTermsDocumentId: readinessWithoutGuardian.documents.find((doc) => doc.documentType === "STUDENT_TERMS").id,
+    privacyNoticeAcknowledged: true,
+    studentTermsAccepted: true,
+  });
+  assert.equal(adultWithoutGuardian.guardianVerificationRequired, false);
+
 });
