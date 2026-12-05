@@ -12,12 +12,66 @@ const registrationDocumentTypes = [
 const contentHash = (content) =>
   crypto.createHash("sha256").update(content, "utf8").digest("hex");
 
+const requiredDocumentSections = {
+  PRIVACY_NOTICE: [
+    ["data controller identity", /^#{1,3}\s+.*(?:data controller|who is responsible)/im],
+    ["personal information collected", /^#{1,3}\s+.*(?:personal information.*collect|information we collect)/im],
+    ["purposes and lawful bases", /^#{1,3}\s+.*(?:lawful bases?)/im],
+    ["sharing and disclosures", /^#{1,3}\s+.*(?:sharing|disclosures|service providers)/im],
+    ["storage, security and retention", /^#{1,3}\s+.*(?:storage|security|retention)/im],
+    ["privacy rights and request procedures", /^#{1,3}\s+.*(?:privacy rights|data subject rights)/im],
+    ["cookies and analytics", /^#{1,3}\s+.*(?:cookies|analytics)/im],
+    ["data breach procedure", /^#{1,3}\s+.*(?:breach)/im],
+    ["complaints", /^#{1,3}\s+.*(?:complaints?)/im],
+    ["contact details", /(?:contact details|public contact email|privacy contact)/i],
+    ["effective date", /effective date\s*:/i],
+    ["document version", /version\s*:/i],
+  ],
+  STUDENT_TERMS: [
+    ["eligibility and registration", /^#{1,3}\s+.*(?:eligibility.*registration)/im],
+    ["programme access and participation", /^#{1,3}\s+.*(?:programme.*access|programme.*participation)/im],
+    ["fees and payment", /^#{1,3}\s+.*(?:fees.*payment|payment.*fees)/im],
+    ["cancellations and refunds", /^#{1,3}\s+.*(?:cancellations?|refunds?)/im],
+    ["student responsibilities and conduct", /^#{1,3}\s+.*(?:student responsibilities|acceptable conduct)/im],
+    ["intellectual property", /^#{1,3}\s+.*(?:intellectual property)/im],
+    ["suspension and termination", /^#{1,3}\s+.*(?:suspension.*termination)/im],
+    ["completion and certificates", /^#{1,3}\s+.*(?:certificates?|completion)/im],
+    ["limitation of liability", /^#{1,3}\s+.*(?:liability)/im],
+    ["complaints", /^#{1,3}\s+.*(?:complaints?)/im],
+    ["dispute resolution", /^#{1,3}\s+.*(?:dispute resolution)/im],
+    ["amendments", /^#{1,3}\s+.*(?:amendments?|changes to these terms)/im],
+    ["effective date", /effective date\s*:/i],
+    ["document version", /version\s*:/i],
+  ],
+  GUARDIAN_AUTHORIZATION: [
+    ["when authorization is required", /^#{1,3}\s+.*(?:when.*authorization.*required)/im],
+    ["student and guardian identity and relationship", /^#{1,3}\s+.*(?:student.*guardian.*details|guardian.*identity)/im],
+    ["guardian declaration of authority", /^#{1,3}\s+.*(?:guardian declaration.*authority)/im],
+    ["authorization to register and participate", /^#{1,3}\s+.*(?:authorization to register)/im],
+    ["student terms acknowledgement", /^#{1,3}\s+.*(?:acknowledgement.*student terms)/im],
+    ["privacy information and consent", /^#{1,3}\s+.*(?:privacy information.*consent)/im],
+    ["verification and evidence", /^#{1,3}\s+.*(?:verification.*evidence)/im],
+    ["emergency contact", /^#{1,3}\s+.*(?:emergency contact)/im],
+    ["withdrawal or revocation", /^#{1,3}\s+.*(?:withdrawal|revocation)/im],
+    ["authorization record", /^#{1,3}\s+.*(?:authorization record)/im],
+    ["effective date", /effective date\s*:/i],
+    ["document version", /version\s*:/i],
+  ],
+};
+
 const assertPublishableContent = (document) => {
   if (!document.title?.trim() || document.content?.trim().length < 100) {
     throw new BadRequestError("A legal document must have a title and at least 100 characters of content before publication");
   }
   if (/\[\[[\s\S]*?\]\]|\[(?:ACADEMY|COUNSEL|CONFIRM|APPROVE|VERIFY|INSERT|PLACEHOLDER|TBD|TODO|DPO)\b[^\]]*\]|\bTODO\b|\bTBD\b|TO BE CONFIRMED|PLACEHOLDER/i.test(document.content)) {
     throw new BadRequestError("The legal document still contains unresolved placeholders and cannot be published");
+  }
+  const requiredSections = requiredDocumentSections[document.documentType] ?? [];
+  const missingSections = requiredSections
+    .filter(([, pattern]) => !pattern.test(document.content))
+    .map(([label]) => label);
+  if (missingSections.length) {
+    throw new BadRequestError(\`Legal document is incomplete. Add the required sections: \${missingSections.join(", ")}\`);
   }
   const computedHash = contentHash(document.content);
   if (computedHash !== document.contentHash) {
