@@ -190,6 +190,35 @@ test("under-18 checkout is blocked until guardian mailbox verification and conse
     ConflictError,
   );
 
+  // Publishing a replacement guardian document must not rewrite the historical
+  // consent event. The existing minor registration must obtain fresh acceptance.
+  const replacementAuthorization = await createPublishedDocument(
+    "GUARDIAN_AUTHORIZATION",
+    "Replacement Guardian Authorization",
+    crypto.randomUUID(),
+  );
+  const previousAuthorizationConsent = await prisma.consentEvent.findUnique({
+    where: { id: consent.id },
+  });
+  assert.equal(previousAuthorizationConsent.legalDocumentId, authorizationDocument.id);
+
+  const replacementPending = await registrationService.prepareRegistration(input);
+  assert.equal(replacementPending.guardianVerificationRequired, true);
+  assert.equal(typeof replacementPending.verificationToken, "string");
+  const replacementChallenge = await prisma.guardianVerificationChallenge.findFirst({
+    where: {
+      guardianId: guardian.id,
+      consumedAt: null,
+    },
+    orderBy: { createdAt: "desc" },
+  });
+  assert.ok(replacementChallenge);
+  assert.notEqual(replacementAuthorization.id, authorizationDocument.id);
+  const preservedAuthorizationConsent = await prisma.consentEvent.findUnique({
+    where: { id: consent.id },
+  });
+  assert.equal(preservedAuthorizationConsent.legalDocumentId, authorizationDocument.id);
+
   const adultSuffix = crypto.randomUUID();
   const adultProgram = await prisma.trainingProgram.create({
     data: {
@@ -255,32 +284,4 @@ test("under-18 checkout is blocked until guardian mailbox verification and conse
   assert.ok(preservedAdultConsent.some((event) => event.legalDocumentId === adultPrivacy.id));
   assert.ok(preservedAdultConsent.some((event) => event.legalDocumentId === replacementPrivacy.id));
 
-  // Publishing a replacement guardian document must not rewrite the historical
-  // consent event. The existing minor registration must obtain fresh acceptance.
-  const replacementAuthorization = await createPublishedDocument(
-    "GUARDIAN_AUTHORIZATION",
-    "Replacement Guardian Authorization",
-    crypto.randomUUID(),
-  );
-  const previousAuthorizationConsent = await prisma.consentEvent.findUnique({
-    where: { id: consent.id },
-  });
-  assert.equal(previousAuthorizationConsent.legalDocumentId, authorizationDocument.id);
-
-  const replacementPending = await registrationService.prepareRegistration(input);
-  assert.equal(replacementPending.guardianVerificationRequired, true);
-  assert.equal(typeof replacementPending.verificationToken, "string");
-  const replacementChallenge = await prisma.guardianVerificationChallenge.findFirst({
-    where: {
-      guardianId: guardian.id,
-      consumedAt: null,
-    },
-    orderBy: { createdAt: "desc" },
-  });
-  assert.ok(replacementChallenge);
-  assert.notEqual(replacementAuthorization.id, authorizationDocument.id);
-  const preservedAuthorizationConsent = await prisma.consentEvent.findUnique({
-    where: { id: consent.id },
-  });
-  assert.equal(preservedAuthorizationConsent.legalDocumentId, authorizationDocument.id);
 });
