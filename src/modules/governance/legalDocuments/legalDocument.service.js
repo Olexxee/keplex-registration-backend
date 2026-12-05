@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { BadRequestError, ConflictError, NotFoundError } from "../../../classes/errorClasses.js";
+import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from "../../../classes/errorClasses.js";
 import { prisma } from "../../../config/prisma.js";
 import * as db from "./legalDocument.db.js";
 
@@ -95,12 +95,83 @@ export const updateDraft = async (id, data, actor) => {
   });
 };
 
-export const publishDocument = async (id, actor) => {
+const assertRole = (actor, allowedRoles, message) => {
+  if (!allowedRoles.includes(actor?.role)) throw new ForbiddenError(message);
+};
+
+export const submitForReview = async (id, actor) => {
+  assertRole(actor, ["ADMIN", "SUPER_ADMIN"], "You are not authorized to submit legal documents for review");
   return prisma.$transaction(async (tx) => {
     const existing = await db.findLegalDocumentById(id, tx);
     if (!existing) throw new NotFoundError("Legal document not found");
-    if (existing.status !== "DRAFT") {
-      throw new ConflictError("Only a draft legal document can be published");
+    if (existing.status !== "DRAFT") throw new ConflictError("Only a draft legal document can be submitted for review");
+    assertPublishableContent(existing);
+    const submittedAt = new Date();
+    const updated = await db.updateLegalDocument(id, { status: "IN_REVIEW", submittedAt }, tx);
+    await audit(actor, "LEGAL_DOCUMENT_SUBMITTED_FOR_REVIEW", id, {
+      documentType: updated.documentType,
+      version: updated.version,
+      contentHash: updated.contentHash,
+      submittedAt: submittedAt.toISOString(),
+    }, tx);
+    return updated;
+  });
+};
+
+export const requestChanges = async (id, reason, actor) => {
+  assertRole(actor, ["SUPER_ADMIN"], "Only a super administrator can return a legal document for changes");
+  return prisma.$transaction(async (tx) => {
+    const existing = await db.findLegalDocumentById(id, tx);
+    if (!existing) throw new NotFoundError("Legal document not found");
+    if (existing.status !== "IN_REVIEW") throw new ConflictError("Only a document under review can be returned for changes");
+    const reviewedAt = new Date();
+    const updated = await db.updateLegalDocument(id, { status: "DRAFT", reviewedAt }, tx);
+    await audit(actor, "LEGAL_DOCUMENT_CHANGES_REQUESTED", id, {
+      documentType: updated.documentType,
+      version: updated.version,
+      reason,
+      reviewedAt: reviewedAt.toISOString(),
+    }, tx);
+    return updated;
+  });
+};
+
+export const approveDocument = async (id, evidence, actor) => {
+  assertRole(actor, ["SUPER_ADMIN"], "Only a super administrator can approve legal documents");
+  return prisma.$transaction(async (tx) => {
+    const existing = await db.findLegalDocumentById(id, tx);
+    if (!existing) throw new NotFoundError("Legal document not found");
+    if (existing.status !== "IN_REVIEW") throw new ConflictError("Only a document under review can be approved");
+    assertPublishableContent(existing);
+    const reviewedAt = new Date();
+    const approvedAt = reviewedAt;
+    const updated = await db.updateLegalDocument(id, {
+      status: "APPROVED",
+      reviewedAt,
+      approvedAt,
+    }, tx);
+    await audit(actor, "LEGAL_DOCUMENT_APPROVED", id, {
+      documentType: updated.documentType,
+      version: updated.version,
+      contentHash: updated.contentHash,
+      approvalReference: evidence.approvalReference,
+      legalCounselReviewConfirmed: evidence.legalCounselReviewConfirmed,
+      privacyReviewConfirmed: evidence.privacyReviewConfirmed,
+      academyFactsVerified: evidence.academyFactsVerified,
+      reviewedAt: reviewedAt.toISOString(),
+      approvedAt: approvedAt.toISOString(),
+    }, tx);
+    return updated;
+  });
+};
+
+export const publishDocument = async (id, actor) => {
+  assertRole(actor, ["SUPER_ADMIN"], "Only a super administrator can publish approved legal documents");
+  return prisma.$transaction(async (tx) => {
+    const existing = await db.findLegalDocumentById(id, tx);
+    if (!existing) throw new NotFoundError("Legal document not found");
+    if (existing.status !== "APPROVED") {
+      throw new ConflictError("Only an approved legal document can be published");
     }
 
     assertPublishableContent(existing);
@@ -122,6 +193,7 @@ export const publishDocument = async (id, actor) => {
 };
 
 export const retireDocument = async (id, actor) => {
+  assertRole(actor, ["SUPER_ADMIN"], "Only a super administrator can withdraw published legal documents");
   return prisma.$transaction(async (tx) => {
     const existing = await db.findLegalDocumentById(id, tx);
     if (!existing) throw new NotFoundError("Legal document not found");
@@ -129,7 +201,8 @@ export const retireDocument = async (id, actor) => {
       throw new ConflictError("Only a published legal document can be retired");
     }
 
-    const updated = await db.updateLegalDocument(id, { status: "RETIRED" }, tx);
+    const retiredAt = new Date();
+    const updated = await db.updateLegalDocument(id, { status: "RETIRED", retiredAt }, tx);
     await audit(actor, "LEGAL_DOCUMENT_RETIRED", id, {
       documentType: updated.documentType,
       version: updated.version,
@@ -149,9 +222,14 @@ export const getRegistrationDocuments = async () => {
     .map((type) => current.get(type))
     .filter(Boolean);
   const availableTypes = new Set(documents.map((document) => document.documentType));
+  const requiredTypes = ["PRIVACY_NOTICE", "STUDENT_TERMS"];
+  const conditionalRequiredTypes = ["GUARDIAN_AUTHORIZATION"];
   return {
     documents,
-    missingTypes: registrationDocumentTypes.filter((type) => !availableTypes.has(type)),
+    requiredTypes,
+    conditionalRequiredTypes,
+    missingTypes: requiredTypes.filter((type) => !availableTypes.has(type)),
+    conditionalMissingTypes: conditionalRequiredTypes.filter((type) => !availableTypes.has(type)),
   };
 };
 
@@ -177,6 +255,12 @@ const allLegalDocumentTypes = [
   "MARKETING_NOTICE",
   "GUARDIAN_AUTHORIZATION",
 ];
+
+export const getAdminDocumentHistory = async (id) => {
+  const document = await db.findLegalDocumentById(id);
+  if (!document) throw new NotFoundError("Legal document not found");
+  return db.listLegalDocumentAuditHistory(id);
+};
 
 export const getPublicDocument = async (documentType) => {
   if (!allLegalDocumentTypes.includes(documentType)) {
