@@ -37,6 +37,27 @@ BEGIN
     RAISE EXCEPTION 'Legal-document content and identity are immutable after submission for review';
   END IF;
 
+  IF NEW."submittedAt" IS DISTINCT FROM OLD."submittedAt" AND NOT (
+    OLD."status"::text = 'DRAFT' AND NEW."status"::text = 'IN_REVIEW' AND
+    NEW."submittedAt" IS NOT NULL
+  ) THEN
+    RAISE EXCEPTION 'Submission timestamp may only be set when entering review';
+  END IF;
+
+  IF NEW."reviewedAt" IS DISTINCT FROM OLD."reviewedAt" AND NOT (
+    OLD."status"::text = 'IN_REVIEW' AND NEW."status"::text IN ('DRAFT', 'APPROVED') AND
+    NEW."reviewedAt" IS NOT NULL
+  ) THEN
+    RAISE EXCEPTION 'Review timestamp may only be set during a review decision';
+  END IF;
+
+  IF NEW."approvedAt" IS DISTINCT FROM OLD."approvedAt" AND NOT (
+    OLD."status"::text = 'IN_REVIEW' AND NEW."status"::text = 'APPROVED' AND
+    OLD."approvedAt" IS NULL AND NEW."approvedAt" IS NOT NULL
+  ) THEN
+    RAISE EXCEPTION 'Approval timestamp may only be set when a document is approved';
+  END IF;
+
   IF NEW."effectiveAt" IS DISTINCT FROM OLD."effectiveAt" AND NOT (
     OLD."status"::text = 'APPROVED' AND NEW."status"::text = 'PUBLISHED' AND
     OLD."effectiveAt" IS NULL AND NEW."effectiveAt" IS NOT NULL
