@@ -6,6 +6,7 @@ import { BadRequestError, ConflictError } from "../../classes/errorClasses.js";
 import * as paymentService from "../payment/payment.service.js";
 import * as registrationService from "./registration.service.js";
 import * as legalDocumentService from "../governance/legalDocuments/legalDocument.service.js";
+import { getCompleteLegalDocumentTestContent } from "../governance/legalDocuments/legalDocument.testFixtures.js";
 
 after(async () => {
   await prisma.$disconnect();
@@ -45,7 +46,7 @@ test("under-18 checkout is blocked until guardian mailbox verification and conse
     },
   });
   const createPublishedDocument = async (documentType, title, versionSuffix = suffix) => {
-    const content = (`Test ${title}. This is an integration fixture for versioned legal acceptance. `).repeat(2);
+    const content = getCompleteLegalDocumentTestContent(documentType, `Test fixture: ${title}.`);
     const draft = await legalDocumentService.createDraft({
       documentType,
       version: `test-${documentType.slice(0, 4)}-${versionSuffix.slice(0, 20)}`,
