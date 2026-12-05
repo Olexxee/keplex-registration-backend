@@ -63,14 +63,24 @@ test("privacy governance constraints and immutable evidence are enforced by Post
     },
   });
   const legalActor = { id: legalAdmin.id, role: legalAdmin.role };
+  const legalSubmitter = await prisma.adminUser.create({
+    data: {
+      name: "Governance Schema Test Submitter",
+      email: "governance-submitter-" + suffix + "@example.invalid",
+      passwordHash: "integration-test-hash",
+      role: "ADMIN",
+      active: true,
+    },
+  });
+  const submitActor = { id: legalSubmitter.id, role: legalSubmitter.role };
   const draft = await legalDocumentService.createDraft({
     documentType: "PRIVACY_NOTICE",
     version: `t-${suffix.slice(0, 32)}`,
     title: "Integration Privacy Notice",
     content: (content + ". ").repeat(4),
     effectiveAt: now,
-  }, legalActor);
-  await legalDocumentService.submitForReview(draft.id, legalActor);
+  }, submitActor);
+  await legalDocumentService.submitForReview(draft.id, submitActor);
   await legalDocumentService.approveDocument(draft.id, {
     legalCounselReviewConfirmed: true,
     privacyReviewConfirmed: true,
