@@ -12,7 +12,7 @@
 
 These terms govern registration for and participation in training programmes provided by **KPX Academy**, the public-facing Academy name.
 
-The contracting entity's full legal name has not been verified in the production organization profile: **[ACADEMY TO CONFIRM FULL LEGAL NAME AND WHETHER KPX ACADEMY IS A TRADING NAME]**.
+The contracting entity's full legal name has not been verified in the production organization profile: **[[ACADEMY TO CONFIRM FULL LEGAL NAME AND WHETHER KPX ACADEMY IS A TRADING NAME]]**.
 
 By accepting these terms:
 - an adult student (18 or above) accepts them for their own registration; or
@@ -54,7 +54,7 @@ Students and guardians must not send card numbers, card security codes, password
 
 The Academy must provide a clear and accessible refund/cancellation policy before accepting payment. This draft does not create or promise a refund amount, refund window, transfer entitlement or processing timeline.
 
-**Publication blocker:** [ACADEMY TO APPROVE THE REFUND AND CANCELLATION POLICY, INCLUDING STUDENT CANCELLATION, ACADEMY CANCELLATION, NON-ATTENDANCE, RESCHEDULING, TRANSFERS, PARTIAL ATTENDANCE, PAYMENT FAILURE AND REFUND TIMELINES.]
+**Publication blocker:** [[ACADEMY TO APPROVE THE REFUND AND CANCELLATION POLICY, INCLUDING STUDENT CANCELLATION, ACADEMY CANCELLATION, NON-ATTENDANCE, RESCHEDULING, TRANSFERS, PARTIAL ATTENDANCE, PAYMENT FAILURE AND REFUND TIMELINES.]]
 
 These terms must not be published until the separate Refund and Cancellation Policy is finalized and its relationship to these terms is legally reviewed.
 
@@ -69,7 +69,7 @@ Students must:
 - protect private course links, access credentials, other learners' personal information and Academy materials;
 - not impersonate another student or submit work dishonestly.
 
-**Academy confirmation required:** [APPROVE A DETAILED CODE OF CONDUCT, REPORTING CHANNEL, INVESTIGATION PROCESS, DISCIPLINARY OUTCOMES, APPEAL/REVIEW PROCESS AND ANY SAFEGUARDS FOR STUDENTS UNDER 18.]
+**Academy confirmation required:** [[APPROVE A DETAILED CODE OF CONDUCT, REPORTING CHANNEL, INVESTIGATION PROCESS, DISCIPLINARY OUTCOMES, APPEAL/REVIEW PROCESS AND ANY SAFEGUARDS FOR STUDENTS UNDER 18.]]
 
 ## 7. Intellectual property and use of Academy materials
 
@@ -83,7 +83,7 @@ Third-party materials remain subject to their owners' rights and licences.
 
 A student's own original assignment, artwork, photograph, design or other work does not automatically become Academy property merely because it was created during a programme or submitted for assessment. Any licence or assignment of student-created work must be documented separately, identify the permitted purpose and scope, and address minors where relevant.
 
-**Academy confirmation required:** [VERIFY INSTRUCTOR/CONTRACTOR IP ASSIGNMENTS, THIRD-PARTY LICENCES, AND WHETHER THE ACADEMY NEEDS A LIMITED LICENCE TO STORE OR REVIEW STUDENT SUBMISSIONS.]
+**Academy confirmation required:** [[VERIFY INSTRUCTOR/CONTRACTOR IP ASSIGNMENTS, THIRD-PARTY LICENCES, AND WHETHER THE ACADEMY NEEDS A LIMITED LICENCE TO STORE OR REVIEW STUDENT SUBMISSIONS.]]
 
 ## 8. Assessment and certificates
 
@@ -91,7 +91,7 @@ Where a programme includes assessment or a certificate, the Academy will state t
 
 A certificate is not guaranteed solely by payment or registration. It is issued only when the published programme requirements have been met and the Academy has completed any required review.
 
-**Publication blocker:** [ACADEMY TO CONFIRM CERTIFICATE ELIGIBILITY, ATTENDANCE/COMPLETION RULES, PROOF-OF-WORK CRITERIA, DEADLINES, RESUBMISSION RULES, REVIEW PROCESS AND CERTIFICATE CORRECTION/REVOCATION RULES.]
+**Publication blocker:** [[ACADEMY TO CONFIRM CERTIFICATE ELIGIBILITY, ATTENDANCE/COMPLETION RULES, PROOF-OF-WORK CRITERIA, DEADLINES, RESUBMISSION RULES, REVIEW PROCESS AND CERTIFICATE CORRECTION/REVOCATION RULES.]]
 
 ## 9. Suspension and termination
 
@@ -116,7 +116,7 @@ The Academy will provide its programme services with reasonable care and skill, 
 
 Nothing in these terms excludes or limits a right, remedy or liability that cannot lawfully be excluded or limited under Nigerian law.
 
-**Legal review required:** [COUNSEL TO DRAFT ANY PERMITTED LIMITATIONS, EXCLUSIONS, REMEDIES, FORCE-MAJEURE PROVISIONS AND CONSUMER-PROTECTION QUALIFICATIONS. Do not publish a blanket exclusion.]
+**Legal review required:** [[COUNSEL TO DRAFT ANY PERMITTED LIMITATIONS, EXCLUSIONS, REMEDIES, FORCE-MAJEURE PROVISIONS AND CONSUMER-PROTECTION QUALIFICATIONS. Do not publish a blanket exclusion.]]
 
 ## 12. Complaints and support
 
@@ -128,7 +128,7 @@ The production organization profile currently lists **info@kpxacademy.com.ng** a
 
 These terms are intended for services operated by an Academy in Nigeria and must be interpreted consistently with applicable Nigerian law.
 
-**Legal review required:** [COUNSEL TO CONFIRM GOVERNING-LAW WORDING, COMPETENT COURTS/JURISDICTION, ANY APPROPRIATE INTERNAL COMPLAINT OR MEDIATION PROCESS, AND WHETHER ANY OTHER MANDATORY CONSUMER OR EDUCATION RULES APPLY.]
+**Legal review required:** [[COUNSEL TO CONFIRM GOVERNING-LAW WORDING, COMPETENT COURTS/JURISDICTION, ANY APPROPRIATE INTERNAL COMPLAINT OR MEDIATION PROCESS, AND WHETHER ANY OTHER MANDATORY CONSUMER OR EDUCATION RULES APPLY.]]
 
 ## 14. Changes to these terms
 
