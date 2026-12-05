@@ -42,3 +42,17 @@ BEGIN
   RETURN NEW;
 END;
 $$ LANGUAGE plpgsql;
+
+-- A new legal-document row must always begin as a non-public draft.
+CREATE FUNCTION "require_legal_document_draft_on_insert"() RETURNS trigger AS $$
+BEGIN
+  IF NEW."status"::text <> 'DRAFT' THEN
+    RAISE EXCEPTION 'Legal documents must be created as drafts and pass the approval workflow';
+  END IF;
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER "LegalDocument_insert_as_draft"
+BEFORE INSERT ON "LegalDocument"
+FOR EACH ROW EXECUTE FUNCTION "require_legal_document_draft_on_insert"();
