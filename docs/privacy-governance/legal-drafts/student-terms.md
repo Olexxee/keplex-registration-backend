@@ -1,83 +1,145 @@
-# KPX Academy — Student Terms and Conditions (working draft)
+# KPX Academy — Student Terms and Conditions
 
-**Status:** Draft for legal review and business decisions. Do not publish.  
-**Version:** [[PLACEHOLDER: VERSION]]  
-**Effective date:** [[PLACEHOLDER: EFFECTIVE DATE]]
+**Document type:** STUDENT_TERMS  
+**Version:** 0.1.0-draft  
+**Status:** Working draft — not approved and not effective  
+**Effective date:** Not effective. Set only after legal approval and publication.  
+**Jurisdiction:** Nigeria
+
+> **Publication warning:** This is a working draft, not legal advice or an approved contract. It must not be published until the Academy confirms its legal identity, programme rules, cancellation/refund decisions, conduct and disciplinary process, certificate requirements, complaint contact and dispute-resolution terms, and qualified Nigerian counsel reviews it.
 
 ## 1. About these terms
 
-These terms govern registration for and participation in training programmes offered by [[PLACEHOLDER: FULL LEGAL NAME OF KPX ACADEMY CONTROLLER]], trading as KPX Academy.
+These terms govern registration for and participation in training programmes provided by **KPX Academy**, the public-facing Academy name.
 
-By accepting these terms, an adult student agrees to them. For a student under 18, the parent/legal guardian or authorized carer must complete the guardian authorization process and accept the applicable terms on the student's behalf.
+The contracting entity's full legal name has not been verified in the production organization profile: **[ACADEMY TO CONFIRM FULL LEGAL NAME AND WHETHER KPX ACADEMY IS A TRADING NAME]**.
 
-## 2. Registration information
+By accepting these terms:
+- an adult student (18 or above) accepts them for their own registration; or
+- for a student under 18, the parent, legal guardian or legally authorized carer must complete the Academy's guardian authorization process and accept the applicable terms on the student's behalf.
 
-Students must provide accurate and current registration information, including their name, email address and selected programme. Students must declare the correct age band. Under-18 registrations require guardian details and authorization before payment can proceed.
+The Academy's Privacy Notice explains how personal information is processed. Privacy acknowledgement and optional marketing/media permissions are separate from acceptance of these terms.
 
-KPX Academy may contact the student or guardian about registration, payment, programme administration, safety and access.
+## 2. Eligibility and registration
 
-## 3. Programme details and delivery
+Students must:
+- provide accurate and current name and email information;
+- select the correct training programme;
+- declare the student's age band accurately;
+- provide any programme-specific information that the Academy has clearly identified as necessary.
 
-The programme description, fee, delivery mode, location, dates and duration shown at checkout form part of the registration offer. Programme-specific requirements may also apply.
+The current registration flow asks the student to declare an age band: under 13, 13–17, or 18 and above. It does not ask for an exact date of birth.
 
-[[PLACEHOLDER: RULES FOR SCHEDULE CHANGES, INSTRUCTOR SUBSTITUTIONS, VENUE CHANGES, MINIMUM CLASS SIZE AND CANCELLATION BY THE ACADEMY]]
+Under the Academy's current registration policy, a student under 18 must have one designated parent, legal guardian or legally authorized carer complete the guardian authorization and verification process before payment can proceed. Adult students do not need guardian details or guardian authorization.
+
+The Academy may reject or pause a registration where required information is missing, inaccurate, or cannot be verified to the extent reasonably required by law or the programme's legitimate requirements. Any additional age or authority verification must be proportionate and explained.
+
+## 3. Programme description and access
+
+The programme page and checkout should identify the programme, fee, currency, delivery mode, location (where relevant), dates, duration and any programme-specific requirements. The details displayed for the selected programme form part of the registration offer.
+
+Programmes may be delivered physically or online, depending on the programme configuration. Where a programme uses an online channel such as Telegram, the Academy will provide the relevant access instructions through its stated process. The current application sends a programme's configured private Telegram invite link after successful payment verification. Students must keep private invite links confidential and must not publish or forward them without permission.
+
+**Academy confirmation required:** [CONFIRM RULES FOR DATE/TIME CHANGES, INSTRUCTOR SUBSTITUTIONS, VENUE CHANGES, DELIVERY INTERRUPTIONS, MINIMUM PARTICIPATION REQUIREMENTS AND ACADEMY-CANCELLED PROGRAMMES.]
 
 ## 4. Fees and payment
 
-Programme fees are displayed before checkout. Payments are processed through the payment provider shown at checkout. A registration is confirmed only after KPX Academy verifies successful payment.
+The applicable programme fee and currency are displayed before payment. The Academy currently uses Paystack for payment processing.
 
-Students must not send card details, passwords or one-time banking codes to Academy staff. Payment disputes should be raised through the Academy's published support contact.
+A registration is treated as paid only after the Academy verifies the payment outcome through its server-side payment process. A browser redirect or screenshot alone does not confirm payment.
 
-## 5. Cancellation, transfers and refunds
+Students and guardians must not send card numbers, card security codes, passwords or one-time banking codes to Academy staff. Payment questions should be raised through the Academy's confirmed support contact.
 
-The Academy's separate Refund and Cancellation Policy will govern cancellation, transfer and refund requests.
+## 5. Cancellations, transfers, rescheduling and refunds
 
-[[PLACEHOLDER: INSERT THE APPROVED REFUND POLICY, CANCELLATION WINDOWS, TRANSFER RULES AND REFUND TIMELINES BEFORE PUBLICATION]]
+The Academy must provide a clear and accessible refund/cancellation policy before accepting payment. This draft does not create or promise a refund amount, refund window, transfer entitlement or processing timeline.
 
-## 6. Student conduct and safety
+**Publication blocker:** [ACADEMY TO APPROVE THE REFUND AND CANCELLATION POLICY, INCLUDING STUDENT CANCELLATION, ACADEMY CANCELLATION, NON-ATTENDANCE, RESCHEDULING, TRANSFERS, PARTIAL ATTENDANCE, PAYMENT FAILURE AND REFUND TIMELINES.]
 
-Students must behave respectfully toward instructors, staff and other learners; follow reasonable safety instructions; avoid harassment, discrimination, threats and disruptive conduct; and comply with programme-specific health, safety and venue rules.
+These terms must not be published until the separate Refund and Cancellation Policy is finalized and its relationship to these terms is legally reviewed.
 
-[[PLACEHOLDER: APPROVED DISCIPLINARY PROCESS, SUSPENSION/REMOVAL RULES AND COMPLAINTS CONTACT]]
+## 6. Student responsibilities and acceptable conduct
 
-## 7. Academy learning materials and intellectual property
+Students must:
+- provide truthful registration information;
+- participate respectfully and follow reasonable programme instructions;
+- treat instructors, Academy staff and other learners with respect;
+- comply with applicable venue, health and safety instructions;
+- avoid harassment, threats, discrimination, bullying, fraud, unlawful conduct and deliberate disruption;
+- protect private course links, access credentials, other learners' personal information and Academy materials;
+- not impersonate another student or submit work dishonestly.
 
-Subject to applicable law and the rights of instructors, contractors and third-party creators, KPX Academy identifies its original course materials, lesson notes, videos, templates, demonstrations, branding and other Academy-created teaching resources as Academy intellectual property.
+**Academy confirmation required:** [APPROVE A DETAILED CODE OF CONDUCT, REPORTING CHANNEL, INVESTIGATION PROCESS, DISCIPLINARY OUTCOMES, APPEAL/REVIEW PROCESS AND ANY SAFEGUARDS FOR STUDENTS UNDER 18.]
 
-Students receive a limited, personal, non-exclusive, non-transferable permission to use materials supplied to them for their own learning in the relevant programme. Unless the Academy gives written permission, students must not copy, sell, sublicense, publicly upload, redistribute, teach from, or commercially exploit Academy materials.
+## 7. Intellectual property and use of Academy materials
 
-This clause does not automatically transfer ownership of a student's own assignments, artwork, photographs, designs or other original work to KPX Academy. Any licence or assignment of student-created work must be documented separately and must explain the permitted purpose and scope.
+Subject to applicable law and the rights of instructors, contractors and third-party creators, the Academy or its relevant licensors retain rights in original course materials, lesson notes, videos, templates, demonstrations, branding and other Academy-created teaching resources.
 
-Third-party materials remain subject to their respective owners' rights and licences.
+The Academy grants a registered student a limited, personal, non-exclusive, non-transferable permission to use materials supplied to them for their own learning in the relevant programme.
 
-## 8. Student work and assessment
+Unless the Academy gives prior written permission or applicable law permits it, students must not sell, sublicense, publicly upload, redistribute, reproduce for commercial use, or otherwise exploit Academy materials outside the personal learning purpose.
 
-Students are responsible for ensuring that work they submit is their own or that they have permission to use incorporated third-party materials.
+Third-party materials remain subject to their owners' rights and licences.
 
-[[PLACEHOLDER: ASSESSMENT, SUBMISSION, FEEDBACK, CERTIFICATE ELIGIBILITY AND RESUBMISSION RULES]]
+A student's own original assignment, artwork, photograph, design or other work does not automatically become Academy property merely because it was created during a programme or submitted for assessment. Any licence or assignment of student-created work must be documented separately, identify the permitted purpose and scope, and address minors where relevant.
 
-## 9. Communications and online groups
+**Academy confirmation required:** [VERIFY INSTRUCTOR/CONTRACTOR IP ASSIGNMENTS, THIRD-PARTY LICENCES, AND WHETHER THE ACADEMY NEEDS A LIMITED LICENCE TO STORE OR REVIEW STUDENT SUBMISSIONS.]
 
-Where a programme uses email, Telegram or another online channel, students must follow the applicable platform rules and programme conduct requirements. Students must not share private group invitations, other learners' personal information or Academy materials without authorization.
+## 8. Assessment and certificates
 
-## 10. Privacy and publicity
+Where a programme includes assessment or a certificate, the Academy will state the applicable completion, attendance, assessment, proof-of-work and submission requirements.
 
-The Academy's Privacy Notice explains how personal information is used. Marketing messages, testimonials, photographs and videos are optional and require separate consent or another valid lawful basis. Acceptance of these Student Terms is not consent to publicity or marketing.
+A certificate is not guaranteed solely by payment or registration. It is issued only when the published programme requirements have been met and the Academy has completed any required review.
+
+**Publication blocker:** [ACADEMY TO CONFIRM CERTIFICATE ELIGIBILITY, ATTENDANCE/COMPLETION RULES, PROOF-OF-WORK CRITERIA, DEADLINES, RESUBMISSION RULES, REVIEW PROCESS AND CERTIFICATE CORRECTION/REVOCATION RULES.]
+
+## 9. Suspension and termination
+
+The Academy may pause access or take proportionate action where necessary to protect students, staff, the integrity of a programme, the security of the platform or compliance with law. Any suspension or termination process must be fair, communicated with appropriate reasons and subject to applicable legal rights.
+
+**Academy confirmation required:** [APPROVE GROUNDS, NOTICE, URGENT SAFEGUARDS, REVIEW/CHALLENGE PROCESS AND FINANCIAL CONSEQUENCES OF SUSPENSION OR TERMINATION.]
+
+## 10. Privacy and optional publicity
+
+The Academy's Privacy Notice describes the personal information used to administer registration, payments, training access and support.
+
+Acceptance of these terms is not consent to:
+- marketing messages;
+- publication of a student's name, image, voice, testimonial or video;
+- use of a student's work for publicity or commercial promotion.
+
+Any optional marketing, publicity, image/video or testimonial permission must be requested separately and must not be pre-selected or bundled with programme registration. Additional safeguards and guardian permissions apply where the student is a child.
 
 ## 11. Disclaimers and liability
 
-The Academy will provide training with reasonable care. No particular business result, income, employment, certification outcome or level of skill is guaranteed unless expressly stated in writing.
+The Academy will provide its programme services with reasonable care and skill, subject to the final programme description and applicable law. Unless expressly stated in a written programme offer, the Academy does not guarantee a particular income, business result, employment outcome, commercial success or level of skill.
 
-[[PLACEHOLDER: LEGAL REVIEW OF LIMITATIONS OF LIABILITY, STATUTORY RIGHTS AND EXCLUSIONS]]
+Nothing in these terms excludes or limits a right, remedy or liability that cannot lawfully be excluded or limited under Nigerian law.
 
-## 12. Complaints and contact
+**Legal review required:** [COUNSEL TO DRAFT ANY PERMITTED LIMITATIONS, EXCLUSIONS, REMEDIES, FORCE-MAJEURE PROVISIONS AND CONSUMER-PROTECTION QUALIFICATIONS. Do not publish a blanket exclusion.]
 
-Students may contact [[PLACEHOLDER: SUPPORT EMAIL AND POSTAL ADDRESS]] with programme complaints or questions.
+## 12. Complaints and support
 
-## 13. Governing law
+Students and guardians may raise programme, payment, conduct or access complaints through the Academy's confirmed support channel.
 
-[[PLACEHOLDER: CONFIRM GOVERNING LAW, JURISDICTION AND DISPUTE RESOLUTION AFTER LEGAL REVIEW]]
+The production organization profile currently lists **info@kpxacademy.com.ng** as the public contact email and **+2348101064798** as the telephone number. The Academy must confirm the correct support address, escalation process and whether these details should be used for contractual notices.
 
-## 14. Updates
+## 13. Governing law and dispute resolution
 
-The Academy may update these terms by publishing a new version and effective date. The version accepted for a registration will be recorded.
+These terms are intended for services operated by an Academy in Nigeria and must be interpreted consistently with applicable Nigerian law.
+
+**Legal review required:** [COUNSEL TO CONFIRM GOVERNING-LAW WORDING, COMPETENT COURTS/JURISDICTION, ANY APPROPRIATE INTERNAL COMPLAINT OR MEDIATION PROCESS, AND WHETHER ANY OTHER MANDATORY CONSUMER OR EDUCATION RULES APPLY.]
+
+## 14. Changes to these terms
+
+The Academy may update these terms by preparing a new version, completing the required review and approval process, and publishing the new version with its effective date. A new version does not rewrite the historical version accepted for an earlier registration. Where a material change requires renewed acceptance, the Academy must obtain it before relying on the changed terms.
+
+## 15. Publication details
+
+- Document type: STUDENT_TERMS
+- Version: 0.1.0-draft
+- Status: Not approved; not published; not effective
+- Effective date: To be set only after approval and publication
+- Last draft review: 5 December 2026
+
+**Required before approval:** verify the legal contracting entity; approve programme change/cancellation rules; publish the actual refund policy; approve conduct and disciplinary rules; confirm certificate criteria; verify Academy and instructor IP rights; confirm complaint channels; and obtain qualified Nigerian legal review.
