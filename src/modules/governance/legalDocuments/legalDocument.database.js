@@ -46,6 +46,17 @@ test("legal documents require review and super-admin approval before immutable p
     BadRequestError,
   );
 
+  const singleBracketDraft = await legalDocumentService.createDraft({
+    documentType: "STUDENT_TERMS",
+    version: "placeholder-" + suffix.slice(0, 25),
+    title: "Student Terms with unresolved fact",
+    content: "This draft is long enough for the minimum length check. [ACADEMY TO CONFIRM REFUND POLICY].",
+  }, actor);
+  await assert.rejects(
+    legalDocumentService.submitForReview(singleBracketDraft.id, actor),
+    BadRequestError,
+  );
+
   const initialContent = "KPX Academy explains the purposes, lawful bases, recipients, retention, rights and contact details in this privacy notice. ".repeat(2);
   const draft = await legalDocumentService.createDraft({
     documentType: "PRIVACY_NOTICE",
