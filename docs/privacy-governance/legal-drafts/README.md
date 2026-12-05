@@ -60,6 +60,8 @@ Therefore, no legal document is currently registered or published in production,
 12. Certificate eligibility, completion, proof-of-work, appeal and revocation rules.
 13. The applicable complaint escalation and dispute-resolution process.
 14. Any NDPC registration/filing obligations applicable to the Academy's controller/processor classification and processing scale.
+15. Determine whether the Academy is a data controller/processor of major importance and whether DPO designation and publication of DPO contact details are required.
+16. Complete and document DPIA screening for processing involving children, guardian records, payments and uploaded student work/media; complete a DPIA if the NDPA section 28/GAID 2025 Article 28 threshold is met.
 
 ## Publication controls
 
