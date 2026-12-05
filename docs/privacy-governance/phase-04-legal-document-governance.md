@@ -4,6 +4,8 @@
 **Branch:** feat/legal-document-governance  
 **Date:** 3 December 2026
 
+> **Supersession note:** This document records the initial registry implementation. Its original publication endpoint and any direct-from-draft workflow are superseded by [Phase 04.1](phase-04.1-legal-publication-and-registration-readiness.md), which requires a separate review, independent Super Admin approval, publication and database-enforced transition safeguards.
+
 ## Implemented in this phase
 
 - Admin-only legal document draft listing, creation and editing.
