@@ -88,6 +88,10 @@ test("privacy governance constraints and immutable evidence are enforced by Post
     approvalReference: "integration-" + suffix.slice(0, 32),
   }, legalActor);
   const document = await legalDocumentService.publishDocument(draft.id, legalActor);
+  const publicDocument = await legalDocumentService.getPublicDocument("PRIVACY_NOTICE");
+  assert.equal(publicDocument.id, document.id);
+  assert.equal(publicDocument.version, document.version);
+  assert.equal(publicDocument.contentHash, document.contentHash);
 
   await assert.rejects(prisma.legalDocument.create({
     data: {
