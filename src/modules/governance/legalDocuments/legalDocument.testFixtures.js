@@ -1,5 +1,5 @@
 const sharedPublication = (version, effectiveAt) =>
-  `Version: ${version}. Effective date: ${new Date(effectiveAt).toISOString().slice(0, 10)}. Contact details and review route are stated for this test fixture.`;
+  `Version: ${version}\nEffective date: ${new Date(effectiveAt).toISOString().slice(0, 10)}\nContact details and review route are stated for this test fixture.`;
 
 const sections = {
   PRIVACY_NOTICE: [
