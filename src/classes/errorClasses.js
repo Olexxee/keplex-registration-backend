@@ -28,14 +28,16 @@ export class ForbiddenError extends AppError {
 }
 
 export class NotFoundError extends AppError {
-  constructor(message = "Resource not found") {
+  constructor(message = "Resource not found", details = []) {
     super(message, 404);
+    this.details = details;
   }
 }
 
 export class ConflictError extends AppError {
-  constructor(message = "Conflict") {
+  constructor(message = "Conflict", details = []) {
     super(message, 409);
+    this.details = details;
   }
 }
 

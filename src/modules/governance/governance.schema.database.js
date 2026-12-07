@@ -2,6 +2,8 @@ import test, { after } from "node:test";
 import assert from "node:assert/strict";
 import { createHash, randomUUID } from "node:crypto";
 import { prisma } from "../../config/prisma.js";
+import * as legalDocumentService from "./legalDocuments/legalDocument.service.js";
+import { getCompleteLegalDocumentTestContent } from "./legalDocuments/legalDocument.testFixtures.js";
 
 after(async () => {
   await prisma.$disconnect();
@@ -10,7 +12,8 @@ after(async () => {
 test("privacy governance constraints and immutable evidence are enforced by PostgreSQL", async () => {
   const suffix = randomUUID();
   const now = new Date();
-  const content = "KPX Academy privacy notice integration fixture";
+  const documentVersion = `t-${suffix.slice(0, 32)}`;
+  const content = getCompleteLegalDocumentTestContent("PRIVACY_NOTICE", documentVersion, now);
   const contentHash = createHash("sha256").update(content, "utf8").digest("hex");
 
   const program = await prisma.trainingProgram.create({
@@ -52,18 +55,73 @@ test("privacy governance constraints and immutable evidence are enforced by Post
     },
   });
 
-  const document = await prisma.legalDocument.create({
+  const legalAdmin = await prisma.adminUser.create({
     data: {
-      documentType: "PRIVACY_NOTICE",
-      version: `t-${suffix.slice(0, 32)}`,
-      title: "Integration Privacy Notice",
+      name: "Governance Schema Test Super Admin",
+      email: "governance-legal-" + suffix + "@example.invalid",
+      passwordHash: "integration-test-hash",
+      role: "SUPER_ADMIN",
+      active: true,
+    },
+  });
+  const legalActor = { id: legalAdmin.id, role: legalAdmin.role };
+  const legalSubmitter = await prisma.adminUser.create({
+    data: {
+      name: "Governance Schema Test Submitter",
+      email: "governance-submitter-" + suffix + "@example.invalid",
+      passwordHash: "integration-test-hash",
+      role: "ADMIN",
+      active: true,
+    },
+  });
+  const submitActor = { id: legalSubmitter.id, role: legalSubmitter.role };
+  const draft = await legalDocumentService.createDraft({
+    documentType: "PRIVACY_NOTICE",
+    version: documentVersion,
+    title: "Integration Privacy Notice",
+    content,
+    effectiveAt: now,
+  }, submitActor);
+  await legalDocumentService.submitForReview(draft.id, submitActor);
+  await legalDocumentService.approveDocument(draft.id, {
+    legalCounselReviewConfirmed: true,
+    privacyReviewConfirmed: true,
+    academyFactsVerified: true,
+    approvalReference: "integration-" + suffix.slice(0, 32),
+  }, legalActor);
+  const document = await legalDocumentService.publishDocument(draft.id, legalActor);
+  const publicDocument = await legalDocumentService.getPublicDocument("PRIVACY_NOTICE");
+  assert.equal(publicDocument.id, document.id);
+  assert.equal(publicDocument.version, document.version);
+  assert.equal(publicDocument.contentHash, document.contentHash);
+
+  await assert.rejects(prisma.legalDocument.create({
+    data: {
+      documentType: "WEBSITE_TERMS",
+      version: `direct-${suffix.slice(0, 28)}`,
+      title: "Direct publication must fail",
       content,
       contentHash,
       status: "PUBLISHED",
       effectiveAt: now,
       publishedAt: now,
     },
+  }));
+
+  const unsubmittedDraft = await prisma.legalDocument.create({
+    data: {
+      documentType: "WEBSITE_TERMS",
+      version: `no-submit-${suffix.slice(0, 25)}`,
+      title: "Unsubmitted draft",
+      content,
+      contentHash,
+      status: "DRAFT",
+    },
   });
+  await assert.rejects(prisma.legalDocument.update({
+    where: { id: unsubmittedDraft.id },
+    data: { status: "IN_REVIEW" },
+  }));
 
   const challenge = await prisma.guardianVerificationChallenge.create({
     data: {
@@ -114,15 +172,14 @@ test("privacy governance constraints and immutable evidence are enforced by Post
   }));
   await assert.rejects(prisma.adminAuditEvent.delete({ where: { id: audit.id } }));
 
-  // Published legal text is immutable; retirement is permitted, reactivation is not.
+  // Published legal text is immutable; authorized withdrawal records its timestamp.
   await assert.rejects(prisma.legalDocument.update({
     where: { id: document.id },
     data: { content: "Changed after publication" },
   }));
-  await prisma.legalDocument.update({
-    where: { id: document.id },
-    data: { status: "RETIRED" },
-  });
+  const retiredDocument = await legalDocumentService.retireDocument(document.id, legalActor);
+  assert.equal(retiredDocument.status, "RETIRED");
+  assert.ok(retiredDocument.retiredAt);
   await assert.rejects(prisma.legalDocument.update({
     where: { id: document.id },
     data: { status: "PUBLISHED" },

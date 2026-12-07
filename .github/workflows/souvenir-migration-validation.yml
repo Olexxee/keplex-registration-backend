@@ -25,7 +25,7 @@ on:
       - "docs/privacy-governance/**"
       - ".github/workflows/souvenir-migration-validation.yml"
   push:
-    branches: [main, feature/souvenir-pricing-schema-v1, feature/souvenir-pricing-schedule-api, feat/privacy-governance-schema, feat/guardian-registration-enforcement, feat/legal-document-governance, feat/privacy-request-workflow, feat/retention-governance]
+    branches: [main, feature/souvenir-pricing-schema-v1, feature/souvenir-pricing-schedule-api, feat/privacy-governance-schema, feat/guardian-registration-enforcement, feat/legal-document-governance, feat/legal-document-approval-workflow, feat/privacy-request-workflow, feat/retention-governance]
     paths:
       - "prisma/**"
       - "src/modules/souvenirs/**"

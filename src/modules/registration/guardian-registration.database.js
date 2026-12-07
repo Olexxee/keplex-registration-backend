@@ -5,6 +5,8 @@ import { prisma } from "../../config/prisma.js";
 import { BadRequestError, ConflictError } from "../../classes/errorClasses.js";
 import * as paymentService from "../payment/payment.service.js";
 import * as registrationService from "./registration.service.js";
+import * as legalDocumentService from "../governance/legalDocuments/legalDocument.service.js";
+import { getCompleteLegalDocumentTestContent } from "../governance/legalDocuments/legalDocument.testFixtures.js";
 
 after(async () => {
   await prisma.$disconnect();
@@ -13,6 +15,26 @@ after(async () => {
 test("under-18 checkout is blocked until guardian mailbox verification and consent", async () => {
   const suffix = crypto.randomUUID();
   const now = new Date();
+  const legalAdmin = await prisma.adminUser.create({
+    data: {
+      name: "Guardian Registration Legal Test Admin",
+      email: "guardian-legal-" + suffix + "@example.invalid",
+      passwordHash: "integration-test-hash",
+      role: "SUPER_ADMIN",
+      active: true,
+    },
+  });
+  const legalActor = { id: legalAdmin.id, role: legalAdmin.role };
+  const legalSubmitter = await prisma.adminUser.create({
+    data: {
+      name: "Guardian Registration Legal Submitter",
+      email: "guardian-submitter-" + suffix + "@example.invalid",
+      passwordHash: "integration-test-hash",
+      role: "ADMIN",
+      active: true,
+    },
+  });
+  const submitActor = { id: legalSubmitter.id, role: legalSubmitter.role };
   const program = await prisma.trainingProgram.create({
     data: {
       title: "Guardian Gate Integration",
@@ -24,20 +46,23 @@ test("under-18 checkout is blocked until guardian mailbox verification and conse
     },
   });
   const createPublishedDocument = async (documentType, title, versionSuffix = suffix) => {
-    const content = `Test ${title}. This is an integration fixture for versioned legal acceptance.`;
-    const contentHash = crypto.createHash("sha256").update(content).digest("hex");
-    return prisma.legalDocument.create({
-      data: {
-        documentType,
-        version: `test-${documentType.slice(0, 4)}-${versionSuffix.slice(0, 20)}`,
-        title,
-        content,
-        contentHash,
-        status: "PUBLISHED",
-        effectiveAt: now,
-        publishedAt: new Date(),
-      },
-    });
+    const version = `test-${documentType.slice(0, 4)}-${versionSuffix.slice(0, 20)}`;
+    const content = getCompleteLegalDocumentTestContent(documentType, version, now, `Test fixture: ${title}.`);
+    const draft = await legalDocumentService.createDraft({
+      documentType,
+      version,
+      title,
+      content,
+      effectiveAt: now,
+    }, submitActor);
+    await legalDocumentService.submitForReview(draft.id, submitActor);
+    await legalDocumentService.approveDocument(draft.id, {
+      legalCounselReviewConfirmed: true,
+      privacyReviewConfirmed: true,
+      academyFactsVerified: true,
+      approvalReference: "integration-" + versionSuffix.slice(0, 32),
+    }, legalActor);
+    return legalDocumentService.publishDocument(draft.id, legalActor);
   };
   const privacyDocument = await createPublishedDocument("PRIVACY_NOTICE", "Test Privacy Notice");
   const termsDocument = await createPublishedDocument("STUDENT_TERMS", "Test Student Terms");
@@ -177,6 +202,35 @@ test("under-18 checkout is blocked until guardian mailbox verification and conse
     ConflictError,
   );
 
+  // Publishing a replacement guardian document must not rewrite the historical
+  // consent event. The existing minor registration must obtain fresh acceptance.
+  const replacementAuthorization = await createPublishedDocument(
+    "GUARDIAN_AUTHORIZATION",
+    "Replacement Guardian Authorization",
+    crypto.randomUUID(),
+  );
+  const previousAuthorizationConsent = await prisma.consentEvent.findUnique({
+    where: { id: consent.id },
+  });
+  assert.equal(previousAuthorizationConsent.legalDocumentId, authorizationDocument.id);
+
+  const replacementPending = await registrationService.prepareRegistration(input);
+  assert.equal(replacementPending.guardianVerificationRequired, true);
+  assert.equal(typeof replacementPending.verificationToken, "string");
+  const replacementChallenge = await prisma.guardianVerificationChallenge.findFirst({
+    where: {
+      guardianId: guardian.id,
+      consumedAt: null,
+    },
+    orderBy: { createdAt: "desc" },
+  });
+  assert.ok(replacementChallenge);
+  assert.notEqual(replacementAuthorization.id, authorizationDocument.id);
+  const preservedAuthorizationConsent = await prisma.consentEvent.findUnique({
+    where: { id: consent.id },
+  });
+  assert.equal(preservedAuthorizationConsent.legalDocumentId, authorizationDocument.id);
+
   const adultSuffix = crypto.randomUUID();
   const adultProgram = await prisma.trainingProgram.create({
     data: {
@@ -216,4 +270,128 @@ test("under-18 checkout is blocked until guardian mailbox verification and conse
     where: { registrationId: adultReady.registration.id },
   });
   assert.equal(adultConsentCount, 2);
+
+  const replacementPrivacy = await createPublishedDocument(
+    "PRIVACY_NOTICE",
+    "Replacement Adult Privacy Notice",
+    crypto.randomUUID(),
+  );
+  await assert.rejects(
+    registrationService.prepareRegistration(adultInput),
+    ConflictError,
+  );
+  const reacceptedAdultInput = {
+    ...adultInput,
+    privacyNoticeDocumentId: replacementPrivacy.id,
+  };
+  await registrationService.prepareRegistration(reacceptedAdultInput);
+  const preservedAdultConsent = await prisma.consentEvent.findMany({
+    where: {
+      registrationId: adultReady.registration.id,
+      purpose: "PRIVACY_ACKNOWLEDGEMENT",
+    },
+    orderBy: { createdAt: "asc" },
+  });
+  assert.equal(preservedAdultConsent.length, 2);
+  assert.ok(preservedAdultConsent.some((event) => event.legalDocumentId === adultPrivacy.id));
+  assert.ok(preservedAdultConsent.some((event) => event.legalDocumentId === replacementPrivacy.id));
+
+  // Remove every guardian document from the current publication set. Adults must
+  // still register, while a new minor registration must fail with a typed blocker.
+  await legalDocumentService.retireDocument(replacementAuthorization.id, legalActor);
+  await legalDocumentService.retireDocument(authorizationDocument.id, legalActor);
+  const readinessWithoutGuardian = await legalDocumentService.getRegistrationDocuments();
+  assert.deepEqual(readinessWithoutGuardian.missingTypes, []);
+  assert.deepEqual(readinessWithoutGuardian.conditionalMissingTypes, ["GUARDIAN_AUTHORIZATION"]);
+
+  const minorWithoutGuardianProgram = await prisma.trainingProgram.create({
+    data: {
+      title: "Minor Missing Guardian Document",
+      slug: "minor-missing-guardian-" + crypto.randomUUID(),
+      price: "100.00",
+      currency: "NGN",
+      active: true,
+    },
+  });
+  await assert.rejects(
+    registrationService.prepareRegistration({
+      name: "Minor Without Guardian Document",
+      email: "minor-no-guardian-" + crypto.randomUUID() + "@example.invalid",
+      trainingProgramId: minorWithoutGuardianProgram.id,
+      ageBand: "AGE_13_TO_17",
+      ageDeclaredBy: "STUDENT",
+      guardian: {
+        fullName: "Parent Test",
+        email: "parent-" + crypto.randomUUID() + "@example.invalid",
+        relationship: "PARENT",
+      },
+      privacyNoticeDocumentId: readinessWithoutGuardian.documents.find((doc) => doc.documentType === "PRIVACY_NOTICE").id,
+      studentTermsDocumentId: readinessWithoutGuardian.documents.find((doc) => doc.documentType === "STUDENT_TERMS").id,
+      privacyNoticeAcknowledged: true,
+      studentTermsAccepted: true,
+    }),
+    (error) => error instanceof ConflictError &&
+      error.details?.some((detail) => detail.code === "LEGAL_DOCUMENT_UNAVAILABLE" &&
+        detail.documentType === "GUARDIAN_AUTHORIZATION" &&
+        detail.requiredFor === "MINOR_REGISTRATION"),
+  );
+
+  const adultWithoutGuardianProgram = await prisma.trainingProgram.create({
+    data: {
+      title: "Adult Without Guardian Document",
+      slug: "adult-no-guardian-" + crypto.randomUUID(),
+      price: "100.00",
+      currency: "NGN",
+      active: true,
+    },
+  });
+  const adultWithoutGuardian = await registrationService.prepareRegistration({
+    name: "Adult Without Guardian Authorization",
+    email: "adult-no-guardian-" + crypto.randomUUID() + "@example.invalid",
+    trainingProgramId: adultWithoutGuardianProgram.id,
+    ageBand: "AGE_18_PLUS",
+    ageDeclaredBy: "STUDENT",
+    privacyNoticeDocumentId: readinessWithoutGuardian.documents.find((doc) => doc.documentType === "PRIVACY_NOTICE").id,
+    studentTermsDocumentId: readinessWithoutGuardian.documents.find((doc) => doc.documentType === "STUDENT_TERMS").id,
+    privacyNoticeAcknowledged: true,
+    studentTermsAccepted: true,
+  });
+  assert.equal(adultWithoutGuardian.guardianVerificationRequired, false);
+
+  // A draft must not satisfy a common registration requirement.
+  const publishedPrivacyDocuments = await prisma.legalDocument.findMany({
+    where: { documentType: "PRIVACY_NOTICE", status: "PUBLISHED" },
+  });
+  for (const publishedPrivacy of publishedPrivacyDocuments) {
+    await legalDocumentService.retireDocument(publishedPrivacy.id, legalActor);
+  }
+  await legalDocumentService.createDraft({
+    documentType: "PRIVACY_NOTICE",
+    version: "unpublished-" + crypto.randomUUID().slice(0, 20),
+    title: "Unpublished Privacy Notice Draft",
+    content: ("This is an unpublished privacy notice draft and must not satisfy registration readiness. ").repeat(2),
+  }, submitActor);
+
+  const readinessWithDraftOnly = await legalDocumentService.getRegistrationDocuments();
+  assert.deepEqual(readinessWithDraftOnly.missingTypes, ["PRIVACY_NOTICE"]);
+  assert.ok(!readinessWithDraftOnly.documents.some((doc) => doc.documentType === "PRIVACY_NOTICE"));
+
+  await assert.rejects(
+    registrationService.prepareRegistration({
+      name: "Adult Blocked By Draft Only",
+      email: "adult-blocked-by-draft-" + crypto.randomUUID() + "@example.invalid",
+      trainingProgramId: adultWithoutGuardianProgram.id,
+      ageBand: "AGE_18_PLUS",
+      ageDeclaredBy: "STUDENT",
+      privacyNoticeDocumentId: replacementPrivacy.id,
+      studentTermsDocumentId: readinessWithDraftOnly.documents.find((doc) => doc.documentType === "STUDENT_TERMS").id,
+      privacyNoticeAcknowledged: true,
+      studentTermsAccepted: true,
+    }),
+    (error) => error instanceof ConflictError &&
+      error.details?.some((detail) => detail.code === "LEGAL_DOCUMENT_UNAVAILABLE" &&
+        detail.documentType === "PRIVACY_NOTICE" &&
+        detail.requiredFor === "ALL_REGISTRATIONS"),
+  );
+
 });
