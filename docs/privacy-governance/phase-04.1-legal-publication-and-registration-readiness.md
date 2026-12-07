@@ -1,9 +1,9 @@
-# Phase 06 — Legal document review, approval and registration readiness
+# Phase 04.1 — Legal document review, approval and registration readiness
 
-**Status:** Implementation branch; awaiting CI, review and merge. No production deployment or publication has been performed.  
-**Date:** 5 December 2026  
-**Backend branch:** `feat/legal-document-approval-workflow`  
-**Frontend branch:** `fix/legal-registration-readiness`
+**Status:** Backend implementation merged and deployed; production migrations remain pending. Frontend PR #94 remains open and must not be merged/deployed until the production migrations are applied and the backend API is verified. No legal document has been published.  
+**Last updated:** 7 December 2026  
+**Backend merge commit:** `6c1dae1500d7637511178d0c0bfad9243fd49430`  
+**Frontend branch:** `fix/legal-registration-readiness` (PR #94)
 
 ## 1. Audit findings
 
@@ -13,7 +13,7 @@ The frontend also treated all three document types as mandatory for every studen
 
 ### Production state verified read-only on 5 December 2026
 
-- Render backend service: `keplex-registration-backend`, branch `main`, current deployed commit `5a6f9b3752b09fac072d942f18c15625f5b31980`.
+- Render backend service: `keplex-registration-backend`, branch `main`, deployed commit `6c1dae1500d7637511178d0c0bfad9243fd49430` (deploy succeeded 7 December 2026).
 - Neon project: `kpx-academy`, production branch `br-sweet-paper-bdkxwee7`.
 - Existing governance migration `20261203090000_add_privacy_governance_core` is applied.
 - `LegalDocument`: 0 rows.
@@ -97,7 +97,7 @@ Two additive migrations are introduced:
    - Restricts transitions to the supported lifecycle.
    - Rejects direct insertion of a legal document in any state other than `DRAFT`.
 
-Existing historical `DRAFT`, `PUBLISHED` and `RETIRED` rows are not rewritten. Existing consent and administrator audit evidence remain append-only. Migrations have **not** been applied to production.
+Existing historical `DRAFT`, `PUBLISHED` and `RETIRED` rows are not rewritten. Existing consent and administrator audit evidence remain append-only. Migrations have **not** been applied to production. A read-only schema inspection on 7 December 2026 confirmed that `LegalDocument` still has only the pre-04.1 columns (`id`, `documentType`, `version`, `title`, `content`, `contentHash`, `status`, `effectiveAt`, `publishedAt`, `createdAt`, `updatedAt`); the new review timestamp columns are absent. The two migration names are also absent from `_prisma_migrations`. Do not merge/deploy frontend PR #94 or rely on the new legal-document endpoints until both migrations have been applied and verified.
 
 ## 5. Controlled document lifecycle
 
@@ -256,13 +256,13 @@ Required validation before merge:
 - `node --test src/modules/registration/guardian-registration.database.js`
 - frontend `npm test`, TypeScript and production build, and ESLint for changed files.
 
-**Backend validation:** Backend CI and the full clean-PostgreSQL migration/integration workflow pass on the current implementation branch (5 December 2026). Frontend CI is still pending. Production migrations have not been applied. Do not merge/deploy the frontend before the backend migration and API are live.
+**Backend validation:** Backend CI passed on PR head `d91f11ab3e4ee9d7306d9104718ef119054e4039` and again on merged commit `6c1dae1500d7637511178d0c0bfad9243fd49430` (7 December 2026). Souvenir migration/schedule integration validation also passed on the merged commit. Frontend CI passed on PR #94 head `30bbe5b6384a4925756a48f41dce289f1a294933`. PR #94 remains open. Production migrations have not been applied. Do not merge/deploy the frontend before the backend migration and API are live.
 
 ## 10. Production publication procedure
 
-1. Review the backend and frontend pull requests; require CI green.
-2. Merge backend first, then apply the two additive migrations to the production Neon branch using the approved production migration procedure.
-3. Verify migration status and backend health/readiness. Deploy the frontend only after the backend API contract is live.
+1. Backend PR #71 is merged. Confirm the merged backend commit and its Render deployment are healthy.
+2. Apply the two additive migrations to the production Neon branch using the repository's approved production migration procedure. The migrations are not yet present in production.
+3. Verify both migration records, the new columns, the database transition triggers and the public/admin API endpoints. Only then merge frontend PR #94 and allow Vercel to deploy it.
 4. Confirm the Academy's legal identity, registered address, privacy contact, provider agreements, transfer safeguards, retention schedule, cookie inventory and business policies.
 5. Have qualified Nigerian legal counsel review all three exact draft versions.
 6. Have the privacy/compliance representative complete the data-protection review.
